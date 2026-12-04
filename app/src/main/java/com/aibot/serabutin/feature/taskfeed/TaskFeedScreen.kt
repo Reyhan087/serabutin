@@ -1,18 +1,19 @@
 package com.aibot.serabutin.feature.taskfeed
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.aibot.serabutin.R
-import com.aibot.serabutin.core.designsystem.BackdropBox
 import com.aibot.serabutin.core.designsystem.BackdropStyle
 import com.aibot.serabutin.core.designsystem.UseBackdrop
 import com.aibot.serabutin.ui.theme.Sky100
@@ -114,10 +115,21 @@ fun TaskFeedScreen(
     val f = state.filter
     val side = Modifier.padding(horizontal = ScreenPadding)
 
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var openGuide by remember { mutableStateOf<Guide?>(null) }
+
     UseBackdrop(BackdropStyle.Home)
 
-    BackdropBox { LazyColumn(
+    // Posisi judul "Tugas terbuka" di daftar, untuk tombol "Cari tugas" di carousel.
+    // Harus mengikuti urutan item di bawah (hanya dipakai saat tidak sedang memfilter).
+    val tasksHeaderIndex = 6 + 1 +
+        (if (state.forYou.isNotEmpty() || state.tasks != null) 1 else 0) +
+        (if (state.me?.skills.isNullOrEmpty()) 1 else 0)
+
+    LazyColumn(
         Modifier.fillMaxSize(),
+        state = listState,
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
         // ---------- sapaan ----------
@@ -153,8 +165,15 @@ fun TaskFeedScreen(
                     modifier = side.padding(top = 12.dp),
                 )
             }
-            // ---------- ajakan pasang tugas ----------
-            item { PostTaskPrompt(onPostTask, side.padding(top = 12.dp)) }
+            // ---------- carousel promosi ----------
+            item {
+                PromoCarousel(
+                    onPostTask = onPostTask,
+                    onFindTasks = { scope.launch { listState.animateScrollToItem(tasksHeaderIndex) } },
+                    onLearnMore = { openGuide = GUIDES.first { it.title == "Bayaran aman" } },
+                    modifier = Modifier.padding(top = 16.dp),
+                )
+            }
         }
 
         // ---------- kategori ----------
@@ -251,10 +270,11 @@ fun TaskFeedScreen(
 
             // ---------- panduan pakai ----------
             item { SectionHeader("Panduan pakai", side.padding(top = 24.dp)) }
-            item { GuideList() }
+            item { GuideList(onOpen = { openGuide = it }) }
         }
     }
-    }
+
+    openGuide?.let { g -> GuideDialog(g, onDismiss = { openGuide = null }) }
 }
 
 // ================================================================ bagian atas
@@ -310,12 +330,12 @@ private fun SearchField(
     Row(
         modifier
             .fillMaxWidth()
-            .height(46.dp)
-            .shadow(2.dp, RoundedCornerShape(14.dp), ambientColor = Sky200, spotColor = Sky200)
-            .clip(RoundedCornerShape(14.dp))
+            .height(48.dp)
+            .shadow(2.dp, CircleShape, ambientColor = Sky200, spotColor = Sky200)
+            .clip(CircleShape)
             .background(Color.White)
-            .border(1.dp, Sky100, RoundedCornerShape(14.dp))
-            .padding(start = 14.dp),
+            .border(1.dp, Sky100, CircleShape)
+            .padding(start = 18.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Outlined.Search, contentDescription = null, tint = muted, modifier = Modifier.size(20.dp))
@@ -405,58 +425,6 @@ private fun BalanceStrip(available: Long?, held: Long, onOpenWallet: () -> Unit,
     }
 }
 
-/**
- * Banner "Butuh bantuan?": gradasi biru lembut + bentuk organik di kanan (res/drawable/bg_banner.xml)
- * dan watermark ikon jabat tangan beropacity rendah. Teks gelap agar tetap mudah dibaca.
- */
-@Composable
-private fun PostTaskPrompt(onPostTask: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(18.dp)
-    Box(
-        modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .border(1.dp, Sky100, shape),
-    ) {
-        Image(
-            painterResource(R.drawable.bg_banner),
-            contentDescription = null,
-            contentScale = ContentScale.FillBounds,
-            modifier = Modifier.matchParentSize(),
-        )
-        Icon(
-            Icons.Outlined.Handshake,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .offset(x = 14.dp, y = 10.dp)
-                .size(112.dp)
-                .rotate(-12f),
-        )
-        Column(
-            Modifier.fillMaxWidth(0.72f).padding(start = 18.dp, top = 18.dp, bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text("Butuh bantuan?", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Pasang tugas. Dana ditahan aman sampai pekerjaan kamu setujui.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = onPostTask,
-                contentPadding = PaddingValues(start = 18.dp, end = 12.dp),
-                modifier = Modifier.height(38.dp),
-            ) {
-                Text("Pasang tugas")
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(18.dp))
-            }
-        }
-    }
-}
-
 // ================================================================ kategori
 
 /** Grid 4 kolom: wadah ikon seragam 52dp + label satu baris. Satu warna aksen untuk semua kategori. */
@@ -470,12 +438,12 @@ private fun CategoryGrid(categories: List<String>, selected: String?, onPick: (S
                     Column(
                         Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .clickable { onPick(c) }
                             .padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        IconWell(categoryStyle(c).icon, size = 52.dp, selected = isSel, soft = true)
+                        IconWell(categoryStyle(c).icon, size = 56.dp, selected = isSel, soft = true, radius = 22.dp)
                         Spacer(Modifier.height(8.dp))
                         Text(
                             categoryShortName(c),
@@ -539,9 +507,9 @@ private fun WorkerRow(rank: Int, u: User, showDivider: Boolean) {
 
 // ================================================================ panduan pakai
 
-private data class Guide(val icon: ImageVector, val title: String, val subtitle: String, val steps: List<String>)
+internal data class Guide(val icon: ImageVector, val title: String, val subtitle: String, val steps: List<String>)
 
-private val GUIDES = listOf(
+internal val GUIDES = listOf(
     Guide(
         Icons.Outlined.WorkOutline, "Cara dapat tugas", "Untuk penggarap",
         listOf(
@@ -597,39 +565,39 @@ private val GUIDES = listOf(
 )
 
 @Composable
-private fun GuideList() {
-    var open by remember { mutableStateOf<Guide?>(null) }
+private fun GuideList(onOpen: (Guide) -> Unit) {
     Column {
         GUIDES.forEachIndexed { i, g ->
-            ListRow(g.icon, g.title, onClick = { open = g }, subtitle = g.subtitle)
+            ListRow(g.icon, g.title, onClick = { onOpen(g) }, subtitle = g.subtitle)
             if (i < GUIDES.lastIndex) Hairline(Modifier.padding(end = ScreenPadding), inset = ScreenPadding + 50.dp)
         }
     }
-    val g = open
-    if (g != null) {
-        AlertDialog(
-            onDismissRequest = { open = null },
-            confirmButton = { TextButton(onClick = { open = null }) { Text("Mengerti") } },
-            icon = { Icon(g.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text(g.title, style = MaterialTheme.typography.titleLarge) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    g.steps.forEachIndexed { i, step ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                                modifier = Modifier.size(22.dp),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text("${i + 1}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-                                }
+}
+
+@Composable
+private fun GuideDialog(g: Guide, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Mengerti") } },
+        icon = { Icon(g.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        title = { Text(g.title, style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                g.steps.forEachIndexed { i, step ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                            modifier = Modifier.size(22.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("${i + 1}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                             }
-                            Text(step, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         }
+                        Text(step, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     }
                 }
-            },
-        )
-    }
+            }
+        },
+    )
 }

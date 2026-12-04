@@ -87,8 +87,8 @@ fun WalletScreen(modifier: Modifier = Modifier, viewModel: WalletViewModel = vie
         }
         item {
             Row(
-                side.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(12.dp))
-                    .background(Color.White).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
+                side.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(16.dp))
+                    .background(Color.White).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -113,7 +113,7 @@ fun WalletScreen(modifier: Modifier = Modifier, viewModel: WalletViewModel = vie
         state.message?.let { msg ->
             item {
                 Row(
-                    side.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(10.dp))
+                    side.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)).padding(start = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

@@ -129,8 +129,9 @@ fun IconWell(
     selected: Boolean = false,
     tint: Color = MaterialTheme.colorScheme.primary,
     soft: Boolean = false,
+    radius: Dp = size * 0.3f,
 ) {
-    val shape = RoundedCornerShape(size * 0.3f)
+    val shape = RoundedCornerShape(radius)
     val fill = when {
         selected -> Modifier.background(MaterialTheme.colorScheme.primary, shape)
         // varian lembut: gradasi putih → biru muda + garis tipis, untuk latar abstrak Beranda
@@ -380,28 +381,23 @@ fun TaskCard(
     }
 }
 
-/** Kartu tugas ringkas untuk baris geser ("Peluang buat kamu"): putih, garis biru muda, aksen pojok. */
+/** Kartu tugas ringkas untuk baris geser ("Peluang buat kamu"): putih, garis tipis, bayangan halus. */
 @Composable
 fun TaskCardCompact(task: Task, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(22.dp)
     Surface(
         onClick = onClick,
         shape = shape,
         color = Color.White,
-        border = BorderStroke(1.dp, Sky100),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier
             .width(220.dp)
-            .shadow(elevation = 3.dp, shape = shape, ambientColor = Sky200, spotColor = Sky200),
+            .shadow(elevation = 2.dp, shape = shape, ambientColor = Sky200, spotColor = Sky200),
     ) {
         Box {
-            Image(
-                painterResource(R.drawable.bg_card_corner),
-                contentDescription = null,
-                modifier = Modifier.align(Alignment.TopEnd).size(64.dp),
-            )
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconWell(categoryStyle(task.category).icon, size = 28.dp, soft = true)
+                    IconWell(categoryStyle(task.category).icon, size = 28.dp, soft = true, radius = 10.dp)
                     Text(
                         categoryShortName(task.category),
                         style = MaterialTheme.typography.labelMedium,

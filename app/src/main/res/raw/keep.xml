@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Foto carousel dimuat lewat nama (getIdentifier), jadi jangan dibuang saat shrink resource. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/promo_*" />

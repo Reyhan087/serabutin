@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gradasi latar sangat halus: biru muda di atas, memudar ke putih. Dipakai AbstractBackdrop. -->
+<!-- Sentuhan biru sangat halus di bagian atas, lalu off-white (#F5F8FC). Tanpa bentuk dekoratif. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="360dp"
@@ -15,8 +15,8 @@
                 android:endX="180"
                 android:endY="640">
                 <item android:offset="0" android:color="#FFEAF2FF" />
-                <item android:offset="0.30" android:color="#FFF4F8FF" />
-                <item android:offset="0.60" android:color="#FFFFFFFF" />
+                <item android:offset="0.28" android:color="#FFF5F8FC" />
+                <item android:offset="1" android:color="#FFF5F8FC" />
             </gradient>
         </aapt:attr>
     </path>

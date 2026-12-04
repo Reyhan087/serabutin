@@ -79,7 +79,7 @@ fun MyTasksScreen(
         (state.message ?: state.error)?.let { msg ->
             item {
                 Row(
-                    side.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(10.dp))
+                    side.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant).padding(start = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
