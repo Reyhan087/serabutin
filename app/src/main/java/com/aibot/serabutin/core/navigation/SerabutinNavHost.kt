@@ -24,6 +24,7 @@ import com.aibot.serabutin.feature.auth.LoginScreen
 import com.aibot.serabutin.feature.auth.SplashScreen
 import com.aibot.serabutin.feature.auth.StartDestination
 import com.aibot.serabutin.feature.mytasks.MyTasksScreen
+import com.aibot.serabutin.feature.notifications.NotificationsScreen
 import com.aibot.serabutin.feature.posttask.ApplicantsScreen
 import com.aibot.serabutin.feature.posttask.PostTaskScreen
 import com.aibot.serabutin.feature.profile.ProfileScreen
@@ -74,6 +75,7 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 onOpenProgress = { id -> nav.navigate(Routes.progress(id)) },
                 onOpenVerification = { nav.navigate(Routes.VERIFICATION) },
                 onOpenAdmin = { nav.navigate(Routes.ADMIN_HOME) },
+                onOpenNotifications = { nav.navigate(Routes.NOTIFICATIONS) },
                 onLoggedOut = {
                     nav.navigate(Routes.LOGIN) { popUpTo(Routes.MAIN) { inclusive = true } }
                 },
@@ -133,6 +135,12 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
         }
         composable(Routes.VERIFICATION) { VerificationScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.ADMIN_HOME) { AdminScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.NOTIFICATIONS) {
+            NotificationsScreen(
+                onBack = { nav.popBackStack() },
+                onOpenTask = { id -> nav.navigate(Routes.taskDetail(id)) },
+            )
+        }
     }
 }
 
@@ -158,6 +166,7 @@ private fun MainScreen(
     onOpenProgress: (String) -> Unit,
     onOpenVerification: () -> Unit,
     onOpenAdmin: () -> Unit,
+    onOpenNotifications: () -> Unit,
     onLoggedOut: () -> Unit,
 ) {
     val tabNav = rememberNavController()
@@ -169,7 +178,7 @@ private fun MainScreen(
     }
     Scaffold(bottomBar = { BottomBar(tabNav, onPostTask) }) { padding ->
         NavHost(tabNav, startDestination = Routes.HOME, modifier = Modifier.padding(padding)) {
-            composable(Routes.HOME) { TaskFeedScreen(onOpenTask = onOpenTask) }
+            composable(Routes.HOME) { TaskFeedScreen(onOpenTask = onOpenTask, onOpenNotifications = onOpenNotifications) }
             composable(Routes.MY_TASKS) {
                 MyTasksScreen(
                     onPostTask = onPostTask,

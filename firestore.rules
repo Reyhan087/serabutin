@@ -37,7 +37,7 @@ service cloud.firestore {
       allow update: if isAdmin() || (uid() == userId
         && request.resource.data.diff(resource.data).affectedKeys()
            .hasOnly(['displayName', 'photoUrl', 'city', 'skills', 'businessName']))
-        || okCompletedCounter(userId);
+        || okCompletedCounter(userId) || okRatingCounter(userId);
 
       // Data privat: nomor HP, email, kontak darurat
       match /private/{doc} {
@@ -53,6 +53,20 @@ service cloud.firestore {
         && after.diff(resource.data).affectedKeys().hasOnly(['tasksCompleted', 'lastCompletedTaskId'])
         && after.tasksCompleted == resource.data.get('tasksCompleted', 0) + 1
         && releasing(tid) && taskNow(tid).workerId == userId;
+    }
+
+    // Rating: ratingSum/ratingCount penggarap naik bersama reviews/{taskId} baru dari pemberi tugas
+    function okRatingCounter(userId) {
+      let after = request.resource.data;
+      let tid = after.lastReviewTaskId;
+      let review = getAfter(/databases/$(db)/documents/reviews/$(tid)).data;
+      return signedIn()
+        && after.diff(resource.data).affectedKeys().hasOnly(['ratingSum', 'ratingCount', 'lastReviewTaskId'])
+        && !exists(/databases/$(db)/documents/reviews/$(tid))
+        && review.workerId == userId
+        && review.posterId == uid()
+        && after.ratingCount == resource.data.get('ratingCount', 0) + 1
+        && after.ratingSum == resource.data.get('ratingSum', 0) + review.stars;
     }
 
     // Dana cair: tugas SUBMITTED -> COMPLETED di request ini, dipicu pemberi tugas atau penggarapnya
@@ -314,9 +328,27 @@ service cloud.firestore {
                 && request.resource.data.checkIn.at == request.time));
     }
 
-    // Notifikasi dalam aplikasi: pemilik membaca dan menandai sudah dibaca
+    // Ulasan: satu per tugas, dari pemberi tugas untuk penggarap, setelah tugas selesai
+    match /reviews/{taskId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && uid() == taskNow(taskId).posterId
+        && taskNow(taskId).status == 'COMPLETED'
+        && request.resource.data.posterId == uid()
+        && request.resource.data.workerId == taskNow(taskId).workerId
+        && request.resource.data.stars is int
+        && request.resource.data.stars >= 1 && request.resource.data.stars <= 5;
+    }
+
+    // Notifikasi dalam aplikasi: pemilik membaca dan menandai sudah dibaca.
+    // Pengguna lain boleh mengirim (mis. pelamar ke pemberi tugas), tapi harus atas namanya sendiri.
     match /notifications/{userId}/items/{id} {
-      allow read: if uid() == userId;
+      allow read: if signedIn() && uid() == userId;
+      allow create: if signedIn() && uid() != userId
+        && request.resource.data.fromUid == uid()
+        && request.resource.data.read == false
+        && request.resource.data.title is string && request.resource.data.title.size() <= 80
+        && request.resource.data.body is string && request.resource.data.body.size() <= 300;
       allow update: if uid() == userId
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
     }

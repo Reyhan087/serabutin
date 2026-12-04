@@ -83,7 +83,12 @@ class TaskDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         _state.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
             runCatching { AppContainer.applicationRepository.apply(taskId, me, s.note.trim()) }
-                .onSuccess { _state.update { it.copy(isSubmitting = false, showApplyDialog = false, message = "Lamaran terkirim") } }
+                .onSuccess {
+                    _state.update { it.copy(isSubmitting = false, showApplyDialog = false, message = "Lamaran terkirim") }
+                    AppContainer.notificationRepository.send(
+                        s.task?.posterId, me.uid, "Pelamar baru", "${me.displayName} melamar \"${s.task?.title}\"", taskId,
+                    )
+                }
                 .onFailure { e -> _state.update { it.copy(isSubmitting = false, error = PostTaskViewModel.friendly(e)) } }
         }
     }

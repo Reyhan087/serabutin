@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aibot.serabutin.core.config.AppConfig
+import com.aibot.serabutin.data.repository.Review
 import com.aibot.serabutin.data.repository.SafeSession
 import com.aibot.serabutin.di.AppContainer
 import com.aibot.serabutin.domain.model.Dispute
@@ -16,7 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class ProgressDialog { APPROVE, REVISION, CLAIM, DISPUTE }
+enum class ProgressDialog { APPROVE, REVISION, CLAIM, DISPUTE, RATE }
 
 data class TaskProgressUiState(
     val task: Task? = null,
@@ -24,6 +25,8 @@ data class TaskProgressUiState(
     val proofs: List<Proof> = emptyList(),
     val safeSession: SafeSession? = null,
     val dispute: Dispute? = null,
+    val review: Review? = null,
+    val stars: Int = 0,
     val dialog: ProgressDialog? = null,
     val revisionNote: String = "",
     val isSubmitting: Boolean = false,
@@ -56,6 +59,9 @@ class TaskProgressViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
             repo.observeProofs(taskId).collect { p -> _state.update { it.copy(proofs = p) } }
         }
         viewModelScope.launch {
+            AppContainer.reviewRepository.observe(taskId).collect { r -> _state.update { it.copy(review = r) } }
+        }
+        viewModelScope.launch {
             AppContainer.disputeRepository.observe(taskId).collect { d -> _state.update { it.copy(dispute = d) } }
         }
         viewModelScope.launch {
@@ -63,7 +69,22 @@ class TaskProgressViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         }
     }
 
-    fun open(d: ProgressDialog) = _state.update { it.copy(dialog = d, error = null, revisionNote = "") }
+    /** Kabari pihak lain setelah aksi berhasil. */
+    private suspend fun notifyOther(d: ProgressDialog) {
+        val t = _state.value.task ?: return
+        val other = if (myUid == t.posterId) t.workerId else t.posterId
+        val (title, body) = when (d) {
+            ProgressDialog.APPROVE -> "💰 Dana cair" to "Hasil \"${t.title}\" disetujui. Bayaran sudah masuk Dompet."
+            ProgressDialog.CLAIM -> "Pembayaran diklaim" to "Penggarap mengklaim pembayaran \"${t.title}\" setelah batas waktu tinjau."
+            ProgressDialog.REVISION -> "Minta revisi" to "Pemberi tugas minta revisi untuk \"${t.title}\"."
+            ProgressDialog.DISPUTE -> "⚖️ Sengketa diajukan" to "Tugas \"${t.title}\" disengketakan. Admin akan memutus."
+            ProgressDialog.RATE -> "⭐ Rating baru" to "Kamu mendapat ${_state.value.stars} bintang untuk \"${t.title}\"."
+        }
+        AppContainer.notificationRepository.send(other, myUid, title, body, t.id)
+    }
+
+    fun open(d: ProgressDialog) = _state.update { it.copy(dialog = d, error = null, revisionNote = "", stars = 0) }
+    fun onStars(n: Int) = _state.update { it.copy(stars = n, error = null) }
     fun closeDialog() = _state.update { it.copy(dialog = null) }
     fun onRevisionNote(v: String) = _state.update { it.copy(revisionNote = v.take(500), error = null) }
     fun dismissMessage() = _state.update { it.copy(message = null, error = null) }
@@ -75,10 +96,15 @@ class TaskProgressViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
             _state.update { it.copy(error = "Jelaskan alasannya (minimal 10 huruf)") }
             return
         }
+        if (d == ProgressDialog.RATE && s.stars !in 1..5) {
+            _state.update { it.copy(error = "Pilih jumlah bintang") }
+            return
+        }
         _state.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
             runCatching {
                 when (d) {
+                    ProgressDialog.RATE -> AppContainer.reviewRepository.rate(taskId, s.stars, s.revisionNote.trim())
                     ProgressDialog.APPROVE, ProgressDialog.CLAIM -> repo.release(taskId)
                     ProgressDialog.REVISION -> repo.requestRevision(taskId, s.revisionNote.trim())
                     ProgressDialog.DISPUTE -> {
@@ -93,8 +119,10 @@ class TaskProgressViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
                     ProgressDialog.CLAIM -> "Pembayaran diklaim, dana masuk ke Dompet"
                     ProgressDialog.REVISION -> "Permintaan revisi terkirim"
                     ProgressDialog.DISPUTE -> "Sengketa diajukan. Dana tetap ditahan sampai Admin memutus."
+                    ProgressDialog.RATE -> "Terima kasih, rating tersimpan"
                 }
                 _state.update { it.copy(isSubmitting = false, dialog = null, message = msg) }
+                notifyOther(d)
             }.onFailure { e ->
                 _state.update { it.copy(isSubmitting = false, error = PostTaskViewModel.friendly(e)) }
             }

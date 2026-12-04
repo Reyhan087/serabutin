@@ -1,6 +1,9 @@
 package com.aibot.serabutin.feature.taskfeed
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import com.aibot.serabutin.feature.notifications.NotificationBell
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,14 +23,19 @@ import com.aibot.serabutin.core.designsystem.TaskCard
 import com.aibot.serabutin.domain.model.TaskType
 
 @Composable
-fun TaskFeedScreen(onOpenTask: (String) -> Unit, viewModel: TaskFeedViewModel = viewModel()) {
+fun TaskFeedScreen(onOpenTask: (String) -> Unit, onOpenNotifications: () -> Unit, viewModel: TaskFeedViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
 
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Text("Cari Tugas", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 24.dp)) }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 24.dp)) {
+                Text("Cari Tugas", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                NotificationBell(onClick = onOpenNotifications)
+            }
+        }
 
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

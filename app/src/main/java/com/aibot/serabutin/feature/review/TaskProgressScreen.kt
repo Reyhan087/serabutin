@@ -179,10 +179,21 @@ private fun Actions(
                 d?.decisionNote?.let { Text("Catatan Admin: $it", style = MaterialTheme.typography.bodySmall) }
             }
 
-            TaskStatus.COMPLETED -> Text(
-                if (isPoster) "✅ Selesai. Dana sudah diteruskan ke penggarap." else "✅ Selesai. Bayaran sudah masuk ke Dompet.",
-                style = MaterialTheme.typography.titleSmall,
-            )
+            TaskStatus.COMPLETED -> {
+                Text(
+                    if (isPoster) "✅ Selesai. Dana sudah diteruskan ke penggarap." else "✅ Selesai. Bayaran sudah masuk ke Dompet.",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                val r = state.review
+                if (r != null) {
+                    Text("${"★".repeat(r.stars)}${"☆".repeat(5 - r.stars)}  dari ${r.posterName}", style = MaterialTheme.typography.titleMedium)
+                    if (r.comment.isNotBlank()) Text("\"${r.comment}\"", style = MaterialTheme.typography.bodyMedium)
+                } else if (isPoster) {
+                    Button(onClick = { vm.open(ProgressDialog.RATE) }, modifier = Modifier.fillMaxWidth()) { Text("⭐ Beri rating penggarap") }
+                } else {
+                    Text("Belum ada rating dari pemberi tugas.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
 
             else -> Unit
         }
@@ -206,6 +217,7 @@ private fun ConfirmDialog(d: ProgressDialog, task: Task?, state: TaskProgressUiS
                     ProgressDialog.REVISION -> "Minta revisi"
                     ProgressDialog.CLAIM -> "Klaim pembayaran?"
                     ProgressDialog.DISPUTE -> "Ajukan sengketa"
+                    ProgressDialog.RATE -> "Beri rating"
                 }
             )
         },
@@ -223,6 +235,20 @@ private fun ConfirmDialog(d: ProgressDialog, task: Task?, state: TaskProgressUiS
                             value = state.revisionNote, onValueChange = vm::onRevisionNote,
                             label = { Text("Jelaskan masalahnya") },
                             minLines = 3, modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    ProgressDialog.RATE -> {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            (1..5).forEach { n ->
+                                TextButton(onClick = { vm.onStars(n) }) {
+                                    Text(if (n <= state.stars) "★" else "☆", style = MaterialTheme.typography.headlineMedium)
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = state.revisionNote, onValueChange = vm::onRevisionNote,
+                            label = { Text("Ulasan (opsional)") },
+                            minLines = 2, modifier = Modifier.fillMaxWidth(),
                         )
                     }
                     ProgressDialog.REVISION -> OutlinedTextField(

@@ -3,6 +3,7 @@ package com.aibot.serabutin.feature.admin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aibot.serabutin.data.repository.SafeSession
+import com.aibot.serabutin.core.util.formatRupiah
 import com.aibot.serabutin.di.AppContainer
 import com.aibot.serabutin.domain.model.Dispute
 import com.aibot.serabutin.domain.model.Proof
@@ -68,6 +69,10 @@ class AdminDisputesViewModel : ViewModel() {
         viewModelScope.launch {
             runCatching { AppContainer.disputeRepository.resolve(task, s.workerPct, s.note.trim()) }
                 .onSuccess {
+                    val me = AppContainer.authRepository.currentUid
+                    val body = "Sengketa \"${task.title}\" diputus: penggarap ${s.workerPct}%, pemberi tugas ${100 - s.workerPct}%."
+                    AppContainer.notificationRepository.send(task.posterId, me, "⚖️ Sengketa diputus", body, task.id)
+                    AppContainer.notificationRepository.send(task.workerId, me, "⚖️ Sengketa diputus", body, task.id)
                     detailJobs.forEach { it.cancel() }
                     _state.update { it.copy(isSubmitting = false, selected = null, message = "Sengketa \"${task.title}\" diputus") }
                 }
@@ -97,8 +102,17 @@ class AdminWithdrawalsViewModel : ViewModel() {
         }
     }
 
-    fun markDone(w: Withdrawal) = act(w, "Penarikan ${w.name} ditandai selesai") { repo.markWithdrawDone(w.id) }
-    fun reject(w: Withdrawal) = act(w, "Penarikan ${w.name} ditolak, saldo dikembalikan") { repo.rejectWithdraw(w) }
+    fun markDone(w: Withdrawal) = act(w, "Penarikan ${w.name} ditandai selesai") {
+        repo.markWithdrawDone(w.id)
+        notify(w.uid, "Penarikan selesai", "Tarik saldo ${formatRupiah(w.amount)} ke ${w.method} sudah diproses.")
+    }
+    fun reject(w: Withdrawal) = act(w, "Penarikan ${w.name} ditolak, saldo dikembalikan") {
+        repo.rejectWithdraw(w)
+        notify(w.uid, "Penarikan ditolak", "Tarik saldo ${formatRupiah(w.amount)} ditolak. Saldo sudah dikembalikan.")
+    }
+
+    private suspend fun notify(to: String, title: String, body: String) =
+        AppContainer.notificationRepository.send(to, AppContainer.authRepository.currentUid, title, body)
 
     private fun act(w: Withdrawal, success: String, block: suspend () -> Unit) {
         _state.update { it.copy(busyId = w.id, error = null, message = null) }
