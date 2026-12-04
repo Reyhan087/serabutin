@@ -125,6 +125,8 @@ fun TaskFeedScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var openGuide by remember { mutableStateOf<Guide?>(null) }
+    var showFilter by remember { mutableStateOf(false) }
+    val activeFilters = (if (f.category != null) 1 else 0) + (if (f.type != null) 1 else 0)
 
     UseBackdrop(BackdropStyle.Home)
 
@@ -168,10 +170,8 @@ fun TaskFeedScreen(
                 SearchField(
                     query = f.query,
                     onQuery = viewModel::setQuery,
-                    type = f.type,
-                    onType = viewModel::setType,
-                    filterActive = state.isFiltering,
-                    onReset = viewModel::clearFilter,
+                    activeFilters = activeFilters,
+                    onOpenFilter = { showFilter = true },
                 )
             }
         }
@@ -296,6 +296,16 @@ fun TaskFeedScreen(
     }
 
     openGuide?.let { g -> GuideDialog(g, onDismiss = { openGuide = null }) }
+
+    if (showFilter) {
+        FilterSheet(
+            categories = viewModel.config.categories,
+            category = f.category,
+            type = f.type,
+            onApply = { c, t -> viewModel.applyFilter(c, t); showFilter = false },
+            onDismiss = { showFilter = false },
+        )
+    }
 }
 
 // ================================================================ bagian atas
@@ -336,17 +346,15 @@ private fun TopBar(name: String, photoUrl: String?, onOpenProfile: () -> Unit, o
 }
 
 /** Kolom cari 44dp berisi abu lembut; ikon filter ada di dalam kolom, bukan tombol terpisah. */
+/** Kolom cari pill; tombol filter di dalamnya membuka bottom sheet Filter dan menampilkan jumlah filter aktif. */
 @Composable
 private fun SearchField(
     query: String,
     onQuery: (String) -> Unit,
-    type: TaskType?,
-    onType: (TaskType?) -> Unit,
-    filterActive: Boolean,
-    onReset: () -> Unit,
+    activeFilters: Int,
+    onOpenFilter: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var menu by remember { mutableStateOf(false) }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier
@@ -379,35 +387,18 @@ private fun SearchField(
                 Icon(Icons.Outlined.Close, contentDescription = "Hapus", tint = muted, modifier = Modifier.size(18.dp))
             }
         }
-        Box {
-            IconButton(onClick = { menu = true }, modifier = Modifier.size(44.dp)) {
-                BadgedBox(badge = { if (type != null) Badge(containerColor = MaterialTheme.colorScheme.primary) }) {
-                    Icon(
-                        Icons.Outlined.Tune,
-                        contentDescription = "Filter",
-                        tint = if (type != null) MaterialTheme.colorScheme.primary else muted,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                Text(
-                    "Jenis tugas",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = muted,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        IconButton(onClick = onOpenFilter, modifier = Modifier.size(44.dp)) {
+            BadgedBox(
+                badge = {
+                    if (activeFilters > 0) Badge(containerColor = MaterialTheme.colorScheme.primary) { Text("$activeFilters") }
+                },
+            ) {
+                Icon(
+                    Icons.Outlined.Tune,
+                    contentDescription = "Filter",
+                    tint = if (activeFilters > 0) MaterialTheme.colorScheme.primary else muted,
+                    modifier = Modifier.size(20.dp),
                 )
-                listOf<Pair<String, TaskType?>>("Semua" to null, "Online" to TaskType.ONLINE, "Tatap muka" to TaskType.ONSITE).forEach { (label, t) ->
-                    DropdownMenuItem(
-                        text = { Text(label) },
-                        trailingIcon = { if (type == t) Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                        onClick = { onType(t); menu = false },
-                    )
-                }
-                if (filterActive) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    DropdownMenuItem(text = { Text("Reset semua filter") }, onClick = { onReset(); menu = false })
-                }
             }
         }
     }

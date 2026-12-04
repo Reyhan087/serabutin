@@ -257,7 +257,7 @@ private fun NavHostController.navigateToTab(route: String) = navigate(route) {
 
 /**
  * Bottom navigation: putih, garis tipis di atas, empat tab + FAB "Pasang" di tengah.
- * FAB berupa lingkaran 58dp berwarna primary, sedikit terangkat di atas bar.
+ * FAB berupa lingkaran 50dp berwarna primary, hanya sedikit terangkat agar tetap menyatu dengan bar.
  * Bar sengaja tidak memakai Surface (yang memotong isi) supaya FAB yang terangkat tidak terpotong.
  */
 @Composable
@@ -286,15 +286,15 @@ private fun RowScope.PostFab(onClick: () -> Unit) {
             onClick = onClick,
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primary,
-            shadowElevation = 6.dp,
+            shadowElevation = 2.dp,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = (-24).dp)
-                .size(58.dp)
+                .offset(y = (-10).dp)
+                .size(50.dp)
                 .semantics { contentDescription = "Pasang tugas" },
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+                Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
             }
         }
         Text(
