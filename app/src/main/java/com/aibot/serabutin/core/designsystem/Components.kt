@@ -1,6 +1,20 @@
 package com.aibot.serabutin.core.designsystem
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.aibot.serabutin.ui.theme.StatusDone
+import com.aibot.serabutin.ui.theme.StatusMuted
+import com.aibot.serabutin.ui.theme.StatusOpen
+import com.aibot.serabutin.ui.theme.StatusProblem
+import com.aibot.serabutin.ui.theme.StatusProgress
+import com.aibot.serabutin.ui.theme.StatusReview
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +26,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.aibot.serabutin.core.util.formatDateTime
 import com.aibot.serabutin.core.util.formatRupiah
 import com.aibot.serabutin.domain.model.TaskType
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,14 +34,68 @@ import com.aibot.serabutin.domain.model.TaskStatus
 
 // Komponen bersama. Tema (warna, tipografi) tetap di ui/theme bawaan template.
 
+/** Lencana level L1/L2/L3. */
 @Composable
 fun LevelBadge(level: Int, modifier: Modifier = Modifier) {
-    AssistChip(onClick = {}, label = { Text("L$level") }, modifier = modifier)
+    val (bg, fg) = when (level) {
+        3 -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        2 -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Pill(text = if (level >= 2) "L$level ✓" else "L$level", bg = bg, fg = fg, modifier = modifier)
+}
+
+/** Chip status tugas, warnanya beda per status. */
+@Composable
+fun StatusChip(status: TaskStatus, modifier: Modifier = Modifier) {
+    val c = when (status) {
+        TaskStatus.OPEN -> StatusOpen
+        TaskStatus.IN_PROGRESS, TaskStatus.REVISION -> StatusProgress
+        TaskStatus.SUBMITTED -> StatusReview
+        TaskStatus.COMPLETED, TaskStatus.RESOLVED -> StatusDone
+        TaskStatus.DISPUTED -> StatusProblem
+        TaskStatus.DRAFT, TaskStatus.CANCELLED -> StatusMuted
+    }
+    Pill(text = status.label, bg = c.copy(alpha = 0.15f), fg = c, modifier = modifier)
 }
 
 @Composable
-fun StatusChip(status: TaskStatus, modifier: Modifier = Modifier) {
-    AssistChip(onClick = {}, label = { Text(status.label) }, modifier = modifier.padding(end = 4.dp))
+private fun Pill(text: String, bg: Color, fg: Color, modifier: Modifier = Modifier) {
+    Surface(shape = RoundedCornerShape(50), color = bg, modifier = modifier) {
+        Text(
+            text,
+            color = fg,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
+}
+
+/** Logo teks Serabut.in: kotak "S" + tulisan dengan ".in" berwarna oranye. */
+@Composable
+fun BrandLogo(modifier: Modifier = Modifier, big: Boolean = true) {
+    val box = if (big) 56.dp else 36.dp
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(box)) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    "S",
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    style = if (big) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Black,
+                )
+            }
+        }
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append("Serabut") }
+                withStyle(SpanStyle(color = MaterialTheme.colorScheme.secondary)) { append(".in") }
+            },
+            style = if (big) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+        )
+    }
 }
 
 /** Kartu tugas untuk Beranda dan daftar lain. */

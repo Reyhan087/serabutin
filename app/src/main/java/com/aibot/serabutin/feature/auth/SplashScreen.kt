@@ -3,6 +3,9 @@ package com.aibot.serabutin.feature.auth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import com.aibot.serabutin.core.designsystem.BrandLogo
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,7 +53,8 @@ fun SplashScreen(onDecided: (StartDestination) -> Unit, viewModel: SplashViewMod
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Serabut.in", style = MaterialTheme.typography.displaySmall)
+        BrandLogo()
+        Text("Serabutan, tapi tertata.", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp, bottom = 24.dp))
         CircularProgressIndicator()
     }
 }
