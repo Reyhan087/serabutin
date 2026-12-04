@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,12 +29,16 @@ import kotlinx.coroutines.launch
 class ProfileViewModel : ViewModel() {
     private val _user = MutableStateFlow<User?>(null)
     val user: StateFlow<User?> = _user
+    private val _isAdmin = MutableStateFlow(false)
+    val isAdmin: StateFlow<Boolean> = _isAdmin
     val email: String = AppContainer.authRepository.currentEmail.orEmpty()
 
     init {
-        viewModelScope.launch {
-            val uid = AppContainer.authRepository.currentUid ?: return@launch
-            _user.value = runCatching { AppContainer.userRepository.getUser(uid) }.getOrNull()
+        AppContainer.authRepository.currentUid?.let { uid ->
+            viewModelScope.launch {
+                AppContainer.userRepository.observeUser(uid).collect { _user.value = it }
+            }
+            viewModelScope.launch { _isAdmin.value = AppContainer.adminRepository.isAdmin(uid) }
         }
     }
 
@@ -41,8 +46,15 @@ class ProfileViewModel : ViewModel() {
 }
 
 @Composable
-fun ProfileScreen(onLoggedOut: () -> Unit, modifier: Modifier = Modifier, viewModel: ProfileViewModel = viewModel()) {
+fun ProfileScreen(
+    onLoggedOut: () -> Unit,
+    onOpenVerification: () -> Unit,
+    onOpenAdmin: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ProfileViewModel = viewModel(),
+) {
     val user by viewModel.user.collectAsState()
+    val isAdmin by viewModel.isAdmin.collectAsState()
     Column(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Profil", style = MaterialTheme.typography.headlineSmall)
         val u = user
@@ -56,6 +68,12 @@ fun ProfileScreen(onLoggedOut: () -> Unit, modifier: Modifier = Modifier, viewMo
             if (u.skills.isNotEmpty()) Text("Keahlian: ${u.skills.joinToString()}")
             u.businessName?.let { Text("Usaha: $it") }
             Text("Tugas selesai: ${u.tasksCompleted}")
+            OutlinedButton(onClick = onOpenVerification, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text(if (u.level >= 2) "Status verifikasi" else "Verifikasi akun (naik ke Level 2)")
+            }
+        }
+        if (isAdmin) {
+            Button(onClick = onOpenAdmin, modifier = Modifier.fillMaxWidth()) { Text("🛡 Panel Admin") }
         }
         OutlinedButton(
             onClick = { viewModel.logout(); onLoggedOut() },

@@ -4,13 +4,23 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function uid()      { return request.auth.uid; }
-    function isAdmin()  { return signedIn() && request.auth.token.admin == true; }
+    // Admin = punya dokumen admins/{uid} (dibuat manual di Console) atau custom claim admin
+    function isAdmin()  {
+      return signedIn() && (request.auth.token.get('admin', false) == true
+        || exists(/databases/$(db)/documents/admins/$(request.auth.uid)));
+    }
     function me()       { return get(/databases/$(db)/documents/users/$(uid())).data; }
     function cfg()      { return get(/databases/$(db)/documents/config/app).data; }
     function walletNow(u)   { return get(/databases/$(db)/documents/wallets/$(u)).data; }
     function walletAfter(u) { return getAfter(/databases/$(db)/documents/wallets/$(u)).data; }
     function taskNow(id)    { return get(/databases/$(db)/documents/tasks/$(id)).data; }
     function taskAfter(id)  { return getAfter(/databases/$(db)/documents/tasks/$(id)).data; }
+
+    // Daftar Admin: hanya dibuat lewat Console; pengguna hanya boleh mengecek dirinya sendiri
+    match /admins/{adminId} {
+      allow read: if signedIn() && uid() == adminId;
+      allow write: if false;
+    }
 
     // Konfigurasi: semua pengguna masuk boleh baca, hanya diubah lewat Console
     match /config/{doc} {
@@ -132,12 +142,15 @@ service cloud.firestore {
     // Verifikasi L2: pemilik mengajukan, Admin memutus
     match /verifications/{userId} {
       allow read: if uid() == userId || isAdmin();
-      allow create: if uid() == userId && request.resource.data.status == 'PENDING';
-      allow update: if isAdmin();
+      allow create: if signedIn() && uid() == userId && request.resource.data.status == 'PENDING';
+      // Admin memutus; pemilik boleh mengajukan ulang setelah ditolak
+      allow update: if isAdmin() || (signedIn() && uid() == userId
+        && resource.data.status == 'REJECTED' && request.resource.data.status == 'PENDING');
 
       // KTP dan selfie: pemilik hanya boleh menulis, hanya Admin yang boleh membaca
       match /images/{img} {
-        allow create, update: if uid() == userId && img in ['ktp', 'selfie'];
+        allow create, update: if signedIn() && uid() == userId && img in ['ktp', 'selfie']
+          && request.resource.data.data is string && request.resource.data.data.size() < 900000;
         allow read, delete: if isAdmin();
       }
     }

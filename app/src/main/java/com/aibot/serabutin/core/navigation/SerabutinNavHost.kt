@@ -18,6 +18,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.aibot.serabutin.feature.admin.AdminScreen
 import com.aibot.serabutin.feature.auth.CompleteProfileScreen
 import com.aibot.serabutin.feature.auth.LoginScreen
 import com.aibot.serabutin.feature.auth.SplashScreen
@@ -30,6 +31,7 @@ import com.aibot.serabutin.feature.proof.SubmitProofScreen
 import com.aibot.serabutin.feature.review.TaskProgressScreen
 import com.aibot.serabutin.feature.taskfeed.TaskDetailScreen
 import com.aibot.serabutin.feature.taskfeed.TaskFeedScreen
+import com.aibot.serabutin.feature.verification.VerificationScreen
 import com.aibot.serabutin.feature.wallet.WalletScreen
 
 /** Navigasi utama: Splash -> Masuk/Daftar -> Lengkapi Profil -> Main (bottom bar). */
@@ -69,6 +71,8 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 onOpenTask = { id -> nav.navigate(Routes.taskDetail(id)) },
                 onOpenApplicants = { id -> nav.navigate(Routes.applicants(id)) },
                 onOpenProgress = { id -> nav.navigate(Routes.progress(id)) },
+                onOpenVerification = { nav.navigate(Routes.VERIFICATION) },
+                onOpenAdmin = { nav.navigate(Routes.ADMIN_HOME) },
                 onLoggedOut = {
                     nav.navigate(Routes.LOGIN) { popUpTo(Routes.MAIN) { inclusive = true } }
                 },
@@ -116,6 +120,8 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
         ) {
             SubmitProofScreen(onBack = { nav.popBackStack() }, onDone = { nav.popBackStack() })
         }
+        composable(Routes.VERIFICATION) { VerificationScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.ADMIN_HOME) { AdminScreen(onBack = { nav.popBackStack() }) }
     }
 }
 
@@ -139,6 +145,8 @@ private fun MainScreen(
     onOpenTask: (String) -> Unit,
     onOpenApplicants: (String) -> Unit,
     onOpenProgress: (String) -> Unit,
+    onOpenVerification: () -> Unit,
+    onOpenAdmin: () -> Unit,
     onLoggedOut: () -> Unit,
 ) {
     val tabNav = rememberNavController()
@@ -159,7 +167,13 @@ private fun MainScreen(
                 )
             }
             composable(Routes.WALLET) { WalletScreen() }
-            composable(Routes.PROFILE) { ProfileScreen(onLoggedOut = onLoggedOut) }
+            composable(Routes.PROFILE) {
+                ProfileScreen(
+                    onLoggedOut = onLoggedOut,
+                    onOpenVerification = onOpenVerification,
+                    onOpenAdmin = onOpenAdmin,
+                )
+            }
         }
     }
 }
