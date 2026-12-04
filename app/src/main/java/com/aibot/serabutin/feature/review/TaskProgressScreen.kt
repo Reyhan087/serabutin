@@ -34,6 +34,7 @@ import com.aibot.serabutin.core.util.formatRupiah
 import com.aibot.serabutin.domain.model.Proof
 import com.aibot.serabutin.domain.model.Task
 import com.aibot.serabutin.domain.model.TaskStatus
+import com.aibot.serabutin.domain.model.TaskType
 import com.aibot.serabutin.domain.rules.FeeCalculator
 import com.aibot.serabutin.domain.rules.TaskStateMachine
 
@@ -41,6 +42,7 @@ import com.aibot.serabutin.domain.rules.TaskStateMachine
 fun TaskProgressScreen(
     onBack: () -> Unit,
     onSubmitProof: (String) -> Unit,
+    onOpenSafeMode: (String) -> Unit,
     viewModel: TaskProgressViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -64,7 +66,7 @@ fun TaskProgressScreen(
                     items(state.proofs, key = { it.round }) { ProofCard(it) }
                 }
             }
-            Actions(task, isPoster, viewModel, onSubmitProof)
+            Actions(task, isPoster, viewModel, onSubmitProof, onOpenSafeMode)
         }
     }
 
@@ -93,6 +95,13 @@ private fun Header(task: Task, state: TaskProgressUiState, isPoster: Boolean) {
             style = MaterialTheme.typography.bodyMedium,
         )
         Text("Revisi terpakai: ${task.revisionCount}", style = MaterialTheme.typography.bodySmall)
+        if (task.type == TaskType.ONSITE) {
+            val c = state.safeSession?.checkIn
+            Text(
+                if (c != null) "🛡 Penggarap sudah check-in di lokasi ${formatDateTime(c.at)}" else "🛡 Penggarap belum check-in di lokasi",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         if (task.status == TaskStatus.REVISION && !task.revisionNote.isNullOrBlank()) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
@@ -118,12 +127,21 @@ private fun ProofCard(proof: Proof) {
 }
 
 @Composable
-private fun Actions(task: Task, isPoster: Boolean, vm: TaskProgressViewModel, onSubmitProof: (String) -> Unit) {
+private fun Actions(
+    task: Task,
+    isPoster: Boolean,
+    vm: TaskProgressViewModel,
+    onSubmitProof: (String) -> Unit,
+    onOpenSafeMode: (String) -> Unit,
+) {
     val state by vm.state.collectAsState()
     Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (task.status) {
             TaskStatus.IN_PROGRESS, TaskStatus.REVISION ->
                 if (isPoster) Text("Menunggu penggarap mengirim hasil.", style = MaterialTheme.typography.bodyMedium)
+                else if (task.type == TaskType.ONSITE) Button(onClick = { onOpenSafeMode(task.id) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("🛡 Buka Mode Aman")
+                }
                 else Button(onClick = { onSubmitProof(task.id) }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (task.status == TaskStatus.REVISION) "Kirim hasil revisi" else "Kirim hasil kerja")
                 }

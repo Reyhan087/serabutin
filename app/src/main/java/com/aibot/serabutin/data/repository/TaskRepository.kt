@@ -251,6 +251,16 @@ class TaskRepository(private val db: FirebaseFirestore) {
                     "updatedAt" to FieldValue.serverTimestamp(),
                 )
             )
+            if (task.getString("type") == TaskType.ONSITE.name) {
+                // Mode Aman selesai: catat PROOF_SENT dan hapus lokasi terakhir (privasi)
+                t.update(
+                    db.collection("safeSessions").document(taskId), mapOf(
+                        "events" to FieldValue.arrayUnion(mapOf("type" to "PROOF_SENT", "at" to Timestamp.now())),
+                        "lastLocation" to FieldValue.delete(),
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    )
+                )
+            }
             null
         }.await()
     }

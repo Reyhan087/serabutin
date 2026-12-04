@@ -20,6 +20,7 @@ object Routes {
     const val SUBMIT_PROOF = "proof/{taskId}"    // S-12
 
     fun progress(taskId: String) = "progress/$taskId"
+    fun safeMode(taskId: String) = "safe_mode/$taskId"
     fun submitProof(taskId: String) = "proof/$taskId"
 
     fun taskDetail(taskId: String) = "task/$taskId"

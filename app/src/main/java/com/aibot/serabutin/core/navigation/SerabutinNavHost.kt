@@ -29,6 +29,7 @@ import com.aibot.serabutin.feature.posttask.PostTaskScreen
 import com.aibot.serabutin.feature.profile.ProfileScreen
 import com.aibot.serabutin.feature.proof.SubmitProofScreen
 import com.aibot.serabutin.feature.review.TaskProgressScreen
+import com.aibot.serabutin.feature.safemode.SafeModeScreen
 import com.aibot.serabutin.feature.taskfeed.TaskDetailScreen
 import com.aibot.serabutin.feature.taskfeed.TaskFeedScreen
 import com.aibot.serabutin.feature.verification.VerificationScreen
@@ -110,6 +111,16 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
             arguments = listOf(navArgument("taskId") { type = NavType.StringType }),
         ) {
             TaskProgressScreen(
+                onBack = { nav.popBackStack() },
+                onSubmitProof = { id -> nav.navigate(Routes.submitProof(id)) },
+                onOpenSafeMode = { id -> nav.navigate(Routes.safeMode(id)) },
+            )
+        }
+        composable(
+            Routes.SAFE_MODE,
+            arguments = listOf(navArgument("taskId") { type = NavType.StringType }),
+        ) {
+            SafeModeScreen(
                 onBack = { nav.popBackStack() },
                 onSubmitProof = { id -> nav.navigate(Routes.submitProof(id)) },
             )

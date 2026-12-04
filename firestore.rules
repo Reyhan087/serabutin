@@ -231,10 +231,12 @@ service cloud.firestore {
           && changed.hasOnly(['status', 'workerId', 'updatedAt'])
           && b.workerId != uid()
           && exists(/databases/$(db)/documents/tasks/$(taskId)/applications/$(b.workerId)))
-        // kirim hasil: penggarap, waktu kirim = waktu server
+        // kirim hasil: penggarap, waktu kirim = waktu server; tugas tatap muka wajib sudah check-in
      || (worker && a.status in ['IN_PROGRESS', 'REVISION'] && b.status == 'SUBMITTED'
           && changed.hasOnly(['status', 'submittedAt', 'updatedAt'])
-          && b.submittedAt == request.time)
+          && b.submittedAt == request.time
+          && (a.type == 'ONLINE'
+              || get(/databases/$(db)/documents/safeSessions/$(taskId)).data.get('checkIn', null) != null))
         // minta revisi: pemberi tugas, maks. maxRevisions kali
      || (poster && a.status == 'SUBMITTED' && b.status == 'REVISION'
           && changed.hasOnly(['status', 'revisionCount', 'revisionNote', 'updatedAt'])
@@ -245,6 +247,26 @@ service cloud.firestore {
           && a.status == 'SUBMITTED' && b.status == 'COMPLETED'
           && changed.hasOnly(['status', 'updatedAt'])
           && walletAfter(a.workerId).available == walletNow(a.workerId).available + a.pay - a.feeAmount);
+    }
+
+    // Mode Aman: jejak check-in dan tombol darurat untuk tugas tatap muka.
+    // Pemberi tugas dan Admin boleh membaca; hanya penggarap yang menulis.
+    match /safeSessions/{taskId} {
+      allow read: if signedIn() && (uid() in [resource.data.workerId, resource.data.posterId] || isAdmin());
+      allow create: if signedIn()
+        && uid() == taskNow(taskId).workerId
+        && taskNow(taskId).type == 'ONSITE'
+        && request.resource.data.workerId == uid()
+        && request.resource.data.posterId == taskNow(taskId).posterId
+        && !('checkIn' in request.resource.data);
+      allow update: if signedIn() && uid() == resource.data.workerId
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['checkIn', 'events', 'lastLocation', 'updatedAt'])
+        // check-in hanya sekali, dan jaraknya harus di dalam radius config
+        && (!('checkIn' in request.resource.data.diff(resource.data).affectedKeys())
+            || (!('checkIn' in resource.data)
+                && request.resource.data.checkIn.distanceM <= cfg().checkInRadiusM
+                && request.resource.data.checkIn.at == request.time));
     }
 
     // Notifikasi dalam aplikasi: pemilik membaca dan menandai sudah dibaca
