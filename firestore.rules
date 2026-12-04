@@ -252,7 +252,8 @@ service cloud.firestore {
     // Mode Aman: jejak check-in dan tombol darurat untuk tugas tatap muka.
     // Pemberi tugas dan Admin boleh membaca; hanya penggarap yang menulis.
     match /safeSessions/{taskId} {
-      allow read: if signedIn() && (uid() in [resource.data.workerId, resource.data.posterId] || isAdmin());
+      // dicek lewat dokumen tugas supaya penggarap bisa mengecek sesi yang belum dibuat
+      allow read: if signedIn() && (uid() in [taskNow(taskId).workerId, taskNow(taskId).posterId] || isAdmin());
       allow create: if signedIn()
         && uid() == taskNow(taskId).workerId
         && taskNow(taskId).type == 'ONSITE'
