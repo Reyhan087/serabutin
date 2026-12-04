@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -168,13 +169,33 @@ fun TaskFeedScreen(
         }
 
         // ---------- peluang buat kamu ----------
-        if (!state.isFiltering && state.forYou.isNotEmpty()) {
+        if (!state.isFiltering) {
             item { SectionTitle("Peluang buat kamu", modifier = side) }
-            item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(state.forYou, key = { "fy-" + it.id }) { t -> TaskCardCompact(t, onClick = { onOpenTask(t.id) }) }
+            if (state.forYou.isNotEmpty()) {
+                item {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(state.forYou, key = { "fy-" + it.id }) { t -> TaskCardCompact(t, onClick = { onOpenTask(t.id) }) }
+                    }
+                }
+            } else if (state.tasks != null) {
+                item { EmptyChanceCard(onOpenProfile, side) }
+            }
+            if (state.me?.skills.isNullOrEmpty()) {
+                item {
+                    Text(
+                        "💡 Isi keahlian dan kotamu di Profil supaya rekomendasi makin pas.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = side,
+                    )
                 }
             }
+        }
+
+        // ---------- panduan pakai ----------
+        if (!state.isFiltering) {
+            item { SectionTitle("Panduan pakai", modifier = side) }
+            item { GuideRow() }
         }
 
         // ---------- baru diposting ----------
@@ -441,5 +462,140 @@ private fun TopWorkers(users: List<User>, modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EmptyChanceCard(onOpenProfile: () -> Unit, modifier: Modifier = Modifier) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("🔎", style = MaterialTheme.typography.headlineMedium)
+            Column(Modifier.weight(1f)) {
+                Text("Belum ada peluang baru", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Tugas terbuka akan muncul di sini. Sambil menunggu, lengkapi profilmu.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = onOpenProfile) { Text("Profil") }
+        }
+    }
+}
+
+private data class Guide(val icon: String, val title: String, val subtitle: String, val tint: Color, val steps: List<String>)
+
+private val GUIDES = listOf(
+    Guide(
+        "🙋", "Cara dapat tugas", "Buat penggarap", Color(0xFF1652C4),
+        listOf(
+            "Cari tugas di Beranda, pakai kolom cari atau kategori.",
+            "Buka tugasnya, baca detail dan bayaranmu (sudah dipotong biaya 5%).",
+            "Tekan Lamar dan tulis pesan singkat ke pemberi tugas.",
+            "Kalau kamu dipilih, tugasnya muncul di tab Tugas Saya.",
+            "Kerjakan, lalu kirim bukti (foto dan catatan).",
+            "Setelah disetujui, bayaran masuk ke Dompet.",
+        ),
+    ),
+    Guide(
+        "📝", "Cara pasang tugas", "Buat pemberi tugas", Color(0xFF7C3AED),
+        listOf(
+            "Top-up saldo dulu di tab Dompet.",
+            "Tekan tombol ➕ Pasang, isi judul, kategori, jenis, dan bayaran.",
+            "Saat dipublikasikan, bayaran ditahan aman oleh Serabut.in.",
+            "Lihat pelamar, cek profil dan ratingnya, lalu pilih satu.",
+            "Cek bukti kerja. Setujui, atau minta revisi kalau belum pas.",
+            "Beri rating supaya penggarap lain makin terpercaya.",
+        ),
+    ),
+    Guide(
+        "🛡️", "Bayaran aman", "Cara kerja dana ditahan", Color(0xFF16A34A),
+        listOf(
+            "Uang pemberi tugas ditahan saat tugas dipublikasikan, bukan langsung ke penggarap.",
+            "Penggarap bisa kerja tenang karena uangnya sudah pasti ada.",
+            "Uang baru dilepas ke penggarap setelah pekerjaan disetujui.",
+            "Kalau tugas dibatalkan sebelum ada penggarap, uang kembali utuh.",
+            "Kalau ada masalah, ajukan sengketa dan admin akan memutuskan pembagiannya.",
+        ),
+    ),
+    Guide(
+        "📍", "Mode Aman", "Untuk tugas tatap muka", Color(0xFFE08A00),
+        listOf(
+            "Untuk tugas tatap muka, buka Mode Aman sebelum berangkat.",
+            "Check-in saat sudah sampai di lokasi (harus dekat titik tugas).",
+            "Timer berjalan dan pemberi tugas bisa melihat statusmu.",
+            "Ada tombol darurat untuk menelepon atau SMS kontak daruratmu.",
+            "Bukti kerja tatap muka baru bisa dikirim setelah check-in.",
+        ),
+    ),
+    Guide(
+        "✅", "Naik level", "Verifikasi identitas", Color(0xFF0E7490),
+        listOf(
+            "Semua akun mulai dari Level 1 dan hanya bisa tugas Online.",
+            "Buka Profil, lalu Verifikasi, dan unggah foto KTP serta selfie.",
+            "Setelah admin menyetujui, akunmu naik ke Level 2 dan dapat tanda ✓.",
+            "Level 2 bisa memasang dan melamar tugas tatap muka.",
+            "Level 3 otomatis setelah 5 tugas selesai dengan rating minimal 4,5.",
+        ),
+    ),
+)
+
+@Composable
+private fun GuideRow() {
+    var open by remember { mutableStateOf<Guide?>(null) }
+    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(GUIDES, key = { it.title }) { g ->
+            Card(
+                onClick = { open = g },
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.width(160.dp),
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(shape = CircleShape, color = g.tint.copy(alpha = 0.12f), modifier = Modifier.size(44.dp)) {
+                        Box(contentAlignment = Alignment.Center) { Text(g.icon, style = MaterialTheme.typography.titleLarge) }
+                    }
+                    Text(g.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        g.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text("Baca  ›", style = MaterialTheme.typography.labelMedium, color = g.tint, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+    val g = open
+    if (g != null) {
+        AlertDialog(
+            onDismissRequest = { open = null },
+            confirmButton = { TextButton(onClick = { open = null }) { Text("Mengerti") } },
+            icon = { Text(g.icon, style = MaterialTheme.typography.headlineMedium) },
+            title = { Text(g.title) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    g.steps.forEachIndexed { i, step ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Surface(shape = CircleShape, color = g.tint, modifier = Modifier.size(22.dp)) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("${i + 1}", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                            Text(step, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            },
+            containerColor = Color.White,
+        )
     }
 }

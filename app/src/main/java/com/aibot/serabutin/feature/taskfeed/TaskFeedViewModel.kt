@@ -74,16 +74,25 @@ class TaskFeedViewModel : ViewModel() {
         }
     }
 
-    /** Tugas yang cocok dengan keahlian atau kota pengguna. */
+    /**
+     * Tugas yang cocok dengan keahlian atau kota pengguna, diurutkan yang paling cocok dulu.
+     * Kalau yang cocok kurang dari 5, sisanya diisi tugas dengan bayaran tertinggi
+     * supaya bagian ini tidak kosong.
+     */
     private fun forYou(tasks: List<Task>, user: User?): List<Task> {
-        if (user == null) return emptyList()
-        val skills = user.skills.map { it.lowercase() }.filter { it.length >= 3 }
-        val city = user.city.lowercase().trim()
-        return tasks.filter { t ->
+        if (tasks.isEmpty()) return emptyList()
+        val skills = user?.skills.orEmpty().map { it.lowercase() }.filter { it.length >= 3 }
+        val city = user?.city.orEmpty().lowercase().trim()
+        fun score(t: Task): Int {
             val text = (t.title + " " + t.description + " " + t.category).lowercase()
-            skills.any { text.contains(it) } ||
-                (city.isNotEmpty() && t.type == TaskType.ONSITE && t.address.orEmpty().lowercase().contains(city))
-        }.take(10)
+            var s = skills.count { text.contains(it) } * 2
+            if (city.isNotEmpty() && t.type == TaskType.ONSITE && t.address.orEmpty().lowercase().contains(city)) s += 1
+            return s
+        }
+        val matched = tasks.map { it to score(it) }.filter { it.second > 0 }
+            .sortedByDescending { it.second }.map { it.first }
+        val filler = tasks.filter { it !in matched }.sortedByDescending { it.pay }
+        return (matched + filler).take(if (matched.size >= 5) 10 else 5)
     }
 
     fun setQuery(q: String) { filter.value = filter.value.copy(query = q.take(50)) }
