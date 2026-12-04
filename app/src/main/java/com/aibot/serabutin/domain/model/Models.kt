@@ -66,6 +66,7 @@ data class TaskApplication(
     val workerRating: Double,
     val note: String,
     val status: ApplicationStatus = ApplicationStatus.PENDING,
+    val workerTasksCompleted: Long = 0,
 )
 
 data class Proof(val round: Int, val photoUrls: List<String>, val note: String, val submittedAt: Long)

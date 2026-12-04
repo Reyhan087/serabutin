@@ -1,0 +1,159 @@
+package com.aibot.serabutin.feature.taskfeed
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.aibot.serabutin.core.designsystem.LevelBadge
+import com.aibot.serabutin.core.designsystem.StatusChip
+import com.aibot.serabutin.core.util.formatDateTime
+import com.aibot.serabutin.core.util.formatDuration
+import com.aibot.serabutin.core.util.formatRupiah
+import com.aibot.serabutin.domain.model.ApplicationStatus
+import com.aibot.serabutin.domain.model.Task
+import com.aibot.serabutin.domain.model.TaskStatus
+import com.aibot.serabutin.domain.model.TaskType
+import com.aibot.serabutin.domain.rules.FeeCalculator
+
+@Composable
+fun TaskDetailScreen(
+    onBack: () -> Unit,
+    onOpenApplicants: (String) -> Unit,
+    viewModel: TaskDetailViewModel = viewModel(),
+) {
+    val state by viewModel.state.collectAsState()
+
+    Column(Modifier.fillMaxSize().padding(24.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("← Kembali") }
+        }
+        val task = state.task
+        if (state.loading) CircularProgressIndicator()
+        else if (task == null) Text("Tugas tidak ditemukan atau sudah tidak terbuka.")
+        else TaskDetailBody(state, task, viewModel, onOpenApplicants)
+    }
+
+    if (state.showApplyDialog) ApplyDialog(state, viewModel)
+}
+
+@Composable
+private fun ColumnScope.TaskDetailBody(
+    state: TaskDetailUiState,
+    task: Task,
+    viewModel: TaskDetailViewModel,
+    onOpenApplicants: (String) -> Unit,
+) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(task.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                StatusChip(task.status)
+            }
+            Text(
+                "${task.category} · ${if (task.type == TaskType.ONLINE) "Online" else "Tatap muka"}",
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Dipasang oleh ${task.posterName}", style = MaterialTheme.typography.bodyMedium)
+                LevelBadge(task.posterLevel)
+            }
+
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(formatRupiah(task.pay), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Kamu terima ${formatRupiah(FeeCalculator.netForWorker(task.pay, task.feePercent))} " +
+                            "setelah biaya layanan ${task.feePercent}%.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text("✅ Dana sudah ditahan di Serabut.in (escrow)", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+
+            Text("Deskripsi", style = MaterialTheme.typography.titleSmall)
+            Text(task.description, style = MaterialTheme.typography.bodyMedium)
+            HorizontalDivider()
+            Text("🗓 Mulai ${formatDateTime(task.startAt)}", style = MaterialTheme.typography.bodyMedium)
+            Text("⏱ Perkiraan ${formatDuration(task.durationMin)}", style = MaterialTheme.typography.bodyMedium)
+            if (task.type == TaskType.ONSITE) {
+                Text("📍 ${task.address.orEmpty()}", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "Tugas tatap muka memakai Mode Aman: check-in di lokasi, timer, dan tombol kontak darurat.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+
+            state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+            if (!state.showApplyDialog) state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        }
+
+        // Tombol bawah tergantung siapa yang membuka
+        val app = state.myApplication
+        when {
+            state.isMine -> Button(onClick = { onOpenApplicants(task.id) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Lihat pelamar")
+            }
+            app != null -> Text(
+                when (app.status) {
+                    ApplicationStatus.PENDING -> "Lamaran terkirim. Tunggu pemberi tugas memilih."
+                    ApplicationStatus.ACCEPTED -> "🎉 Kamu terpilih! Lihat di Tugas Saya."
+                    ApplicationStatus.WITHDRAWN -> "Lamaran ditarik."
+                },
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            task.status == TaskStatus.OPEN -> Button(onClick = viewModel::openApply, modifier = Modifier.fillMaxWidth()) {
+                Text("Lamar tugas ini")
+            }
+        }
+}
+
+@Composable
+private fun ApplyDialog(state: TaskDetailUiState, viewModel: TaskDetailViewModel) {
+        AlertDialog(
+            onDismissRequest = { if (!state.isSubmitting) viewModel.closeApply() },
+            title = { Text("Lamar tugas") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Ceritakan singkat kenapa kamu cocok. Pesan ini dibaca pemberi tugas.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        value = state.note, onValueChange = viewModel::onNote,
+                        label = { Text("Pesan") },
+                        placeholder = { Text("Contoh: Sudah 2 tahun pakai Canva, bisa selesai besok sore") },
+                        minLines = 3, modifier = Modifier.fillMaxWidth(),
+                    )
+                    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                Button(onClick = viewModel::submitApply, enabled = !state.isSubmitting) {
+                    Text(if (state.isSubmitting) "Mengirim..." else "Kirim lamaran")
+                }
+            },
+            dismissButton = { TextButton(onClick = viewModel::closeApply, enabled = !state.isSubmitting) { Text("Batal") } },
+        )
+}

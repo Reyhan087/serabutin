@@ -1,9 +1,6 @@
 package com.aibot.serabutin.core.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -12,10 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -25,8 +23,11 @@ import com.aibot.serabutin.feature.auth.LoginScreen
 import com.aibot.serabutin.feature.auth.SplashScreen
 import com.aibot.serabutin.feature.auth.StartDestination
 import com.aibot.serabutin.feature.mytasks.MyTasksScreen
+import com.aibot.serabutin.feature.posttask.ApplicantsScreen
 import com.aibot.serabutin.feature.posttask.PostTaskScreen
 import com.aibot.serabutin.feature.profile.ProfileScreen
+import com.aibot.serabutin.feature.taskfeed.TaskDetailScreen
+import com.aibot.serabutin.feature.taskfeed.TaskFeedScreen
 import com.aibot.serabutin.feature.wallet.WalletScreen
 
 /** Navigasi utama: Splash -> Masuk/Daftar -> Lengkapi Profil -> Main (bottom bar). */
@@ -63,6 +64,8 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 openTab = openTab,
                 onTabOpened = { entry.savedStateHandle[KEY_OPEN_TAB] = null },
                 onPostTask = { nav.navigate(Routes.POST_TASK) },
+                onOpenTask = { id -> nav.navigate(Routes.taskDetail(id)) },
+                onOpenApplicants = { id -> nav.navigate(Routes.applicants(id)) },
                 onLoggedOut = {
                     nav.navigate(Routes.LOGIN) { popUpTo(Routes.MAIN) { inclusive = true } }
                 },
@@ -78,6 +81,21 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 onPosted = { backTo(Routes.MY_TASKS) },
                 onGoToWallet = { backTo(Routes.WALLET) },
             )
+        }
+        composable(
+            Routes.TASK_DETAIL,
+            arguments = listOf(navArgument("taskId") { type = NavType.StringType }),
+        ) {
+            TaskDetailScreen(
+                onBack = { nav.popBackStack() },
+                onOpenApplicants = { id -> nav.navigate(Routes.applicants(id)) },
+            )
+        }
+        composable(
+            Routes.APPLICANTS,
+            arguments = listOf(navArgument("taskId") { type = NavType.StringType }),
+        ) {
+            ApplicantsScreen(onBack = { nav.popBackStack() })
         }
     }
 }
@@ -99,6 +117,8 @@ private fun MainScreen(
     openTab: String?,
     onTabOpened: () -> Unit,
     onPostTask: () -> Unit,
+    onOpenTask: (String) -> Unit,
+    onOpenApplicants: (String) -> Unit,
     onLoggedOut: () -> Unit,
 ) {
     val tabNav = rememberNavController()
@@ -110,8 +130,10 @@ private fun MainScreen(
     }
     Scaffold(bottomBar = { BottomBar(tabNav, onPostTask) }) { padding ->
         NavHost(tabNav, startDestination = Routes.HOME, modifier = Modifier.padding(padding)) {
-            composable(Routes.HOME) { ComingSoon("Beranda Tugas (S-06)") }
-            composable(Routes.MY_TASKS) { MyTasksScreen(onPostTask = onPostTask) }
+            composable(Routes.HOME) { TaskFeedScreen(onOpenTask = onOpenTask) }
+            composable(Routes.MY_TASKS) {
+                MyTasksScreen(onPostTask = onPostTask, onOpenTask = onOpenTask, onOpenApplicants = onOpenApplicants)
+            }
             composable(Routes.WALLET) { WalletScreen() }
             composable(Routes.PROFILE) { ProfileScreen(onLoggedOut = onLoggedOut) }
         }
@@ -146,12 +168,5 @@ private fun BottomBar(nav: NavHostController, onPostTask: () -> Unit) {
                 label = { Text(tab.label) },
             )
         }
-    }
-}
-
-@Composable
-private fun ComingSoon(title: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("$title\nsegera dibuat", style = MaterialTheme.typography.titleMedium)
     }
 }
