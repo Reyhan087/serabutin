@@ -101,4 +101,9 @@ class TaskFeedViewModel : ViewModel() {
     }
     fun setType(t: TaskType?) { filter.value = filter.value.copy(type = t) }
     fun clearFilter() { filter.value = FeedFilter() }
+
+    /** Terapkan pilihan dari bottom sheet Filter (kata kunci pencarian tidak diubah). */
+    fun applyFilter(category: String?, type: TaskType?) {
+        filter.value = filter.value.copy(category = category, type = type)
+    }
 }
