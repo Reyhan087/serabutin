@@ -100,7 +100,7 @@ class DisputeRepository(private val db: FirebaseFirestore) {
             // Pemberi tugas: dana ditahan dilepas, bagiannya kembali ke saldo tersedia
             val posterTx = transactions.document()
             t.update(
-                wallets.document(task.posterId), buildMap {
+                wallets.document(task.posterId), buildMap<String, Any> {
                     put("held", FieldValue.increment(-task.pay))
                     put("available", FieldValue.increment(split.posterBack))
                     put("lastOp", "REFUND")
