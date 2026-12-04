@@ -192,12 +192,6 @@ fun TaskFeedScreen(
             }
         }
 
-        // ---------- panduan pakai ----------
-        if (!state.isFiltering) {
-            item { SectionTitle("Panduan pakai", modifier = side) }
-            item { GuideRow() }
-        }
-
         // ---------- baru diposting ----------
         item { SectionTitle(if (state.isFiltering) "Hasil (${state.tasks?.size ?: 0})" else "Baru diposting", modifier = side) }
         state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error, modifier = side) } }
@@ -219,6 +213,12 @@ fun TaskFeedScreen(
         // ---------- penggarap teraktif ----------
         if (!state.isFiltering && state.topWorkers.isNotEmpty()) {
             item { TopWorkers(state.topWorkers, side) }
+        }
+
+        // ---------- panduan pakai ----------
+        if (!state.isFiltering) {
+            item { SectionTitle("Panduan pakai", modifier = side) }
+            item { GuideRow() }
         }
     }
 }
