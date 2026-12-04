@@ -3,6 +3,10 @@ package com.aibot.serabutin.data.repository
 import com.aibot.serabutin.domain.model.User
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.DocumentSnapshot
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
 /** Data profil yang diisi di layar Lengkapi Profil. */
@@ -19,8 +23,21 @@ data class ProfileInput(
 
 class UserRepository(private val db: FirebaseFirestore) {
 
-    suspend fun getUser(uid: String): User? {
-        val doc = db.collection("users").document(uid).get().await()
+    suspend fun getUser(uid: String): User? =
+        db.collection("users").document(uid).get().await().toUser()
+
+    /** Profil yang ikut berubah otomatis (mis. level naik setelah verifikasi disetujui). */
+    fun observeUser(uid: String): Flow<User?> = callbackFlow {
+        val reg = db.collection("users").document(uid).addSnapshotListener { snap, err ->
+            if (err != null) { trySend(null); return@addSnapshotListener }
+            trySend(snap?.toUser())
+        }
+        awaitClose { reg.remove() }
+    }
+
+    private fun DocumentSnapshot.toUser(): User? {
+        val doc = this
+        val uid = doc.id
         if (!doc.exists()) return null
         @Suppress("UNCHECKED_CAST")
         val skills = (doc.get("skills") as? List<String>).orEmpty()

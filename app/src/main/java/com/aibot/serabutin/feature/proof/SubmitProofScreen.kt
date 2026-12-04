@@ -1,12 +1,9 @@
 package com.aibot.serabutin.feature.proof
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,18 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.aibot.serabutin.di.AppContainer
+import com.aibot.serabutin.core.designsystem.UriImage
 import com.aibot.serabutin.domain.model.TaskStatus
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
 fun SubmitProofScreen(onBack: () -> Unit, onDone: () -> Unit, viewModel: SubmitProofViewModel = viewModel()) {
@@ -76,7 +67,7 @@ fun SubmitProofScreen(onBack: () -> Unit, onDone: () -> Unit, viewModel: SubmitP
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(state.photos) { uri ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            LocalThumb(uri, Modifier.size(96.dp))
+                            UriImage(uri, Modifier.size(96.dp))
                             TextButton(onClick = { viewModel.removePhoto(uri) }, enabled = !state.isSubmitting) { Text("Hapus") }
                         }
                     }
@@ -104,21 +95,5 @@ fun SubmitProofScreen(onBack: () -> Unit, onDone: () -> Unit, viewModel: SubmitP
             enabled = !state.isSubmitting,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         ) { Text(if (state.isSubmitting) "Mengirim..." else "Kirim hasil") }
-    }
-}
-
-/** Pratinjau foto dari galeri (dikecilkan dulu supaya ringan). */
-@Composable
-private fun LocalThumb(uri: Uri, modifier: Modifier) {
-    val bitmap by produceState<ImageBitmap?>(null, uri) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val bytes = AppContainer.cloudinaryUploader.compress(uri, maxSide = 300, quality = 70)
-                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size).asImageBitmap()
-            }.getOrNull()
-        }
-    }
-    Box(modifier) {
-        bitmap?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
     }
 }

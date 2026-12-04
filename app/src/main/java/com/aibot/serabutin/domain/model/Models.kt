@@ -87,9 +87,20 @@ enum class TxType(val label: String, val sign: Int) {
 
 data class Transaction(val id: String, val uid: String, val type: TxType, val amount: Long, val taskId: String?, val createdAt: Long)
 
-enum class VerificationStatus { PENDING, APPROVED, REJECTED }
+enum class VerificationStatus(val label: String) {
+    PENDING("Menunggu ditinjau Admin"),
+    APPROVED("Disetujui"),
+    REJECTED("Ditolak"),
+}
 
-data class Verification(val uid: String, val status: VerificationStatus, val reason: String? = null)
+data class Verification(
+    val uid: String,
+    val status: VerificationStatus,
+    val reason: String? = null,
+    val displayName: String = "",
+    val city: String = "",
+    val submittedAt: Long = 0,
+)
 
 data class Dispute(
     val id: String,

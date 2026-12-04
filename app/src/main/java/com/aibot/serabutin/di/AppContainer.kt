@@ -2,10 +2,12 @@ package com.aibot.serabutin.di
 
 import android.content.Context
 import com.aibot.serabutin.data.remote.CloudinaryUploader
+import com.aibot.serabutin.data.repository.AdminRepository
 import com.aibot.serabutin.data.repository.ApplicationRepository
 import com.aibot.serabutin.data.repository.AuthRepository
 import com.aibot.serabutin.data.repository.TaskRepository
 import com.aibot.serabutin.data.repository.UserRepository
+import com.aibot.serabutin.data.repository.VerificationRepository
 import com.aibot.serabutin.data.repository.WalletRepository
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
@@ -27,4 +29,6 @@ object AppContainer {
     val walletRepository by lazy { WalletRepository(Firebase.firestore) }
     val taskRepository by lazy { TaskRepository(Firebase.firestore) }
     val applicationRepository by lazy { ApplicationRepository(Firebase.firestore) }
+    val verificationRepository by lazy { VerificationRepository(Firebase.firestore, cloudinaryUploader) }
+    val adminRepository by lazy { AdminRepository(Firebase.firestore) }
 }
