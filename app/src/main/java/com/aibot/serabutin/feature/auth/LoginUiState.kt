@@ -6,5 +6,6 @@ data class LoginUiState(
     val isRegisterMode: Boolean = false,
     val isLoading: Boolean = false,
     val error: String? = null,
-    val isLoggedIn: Boolean = false,
+    /** Diisi setelah berhasil: true = perlu Lengkapi Profil, false = langsung ke Beranda. */
+    val needsProfile: Boolean? = null,
 )
