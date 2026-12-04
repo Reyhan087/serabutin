@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.ui.Modifier
+import com.aibot.serabutin.core.designsystem.BackdropLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -35,6 +36,8 @@ class MainActivity : ComponentActivity() {
             SerabutinTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Box(Modifier.fillMaxSize()) {
+                        // Latar abstrak (gradasi + bentuk) di belakang semua layar, sampai ke balik status bar.
+                        BackdropLayer()
                         // Area gesture/navigasi di bawah diberi putih, menyambung bottom bar.
                         Box(
                             Modifier

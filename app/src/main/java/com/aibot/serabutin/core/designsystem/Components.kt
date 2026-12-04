@@ -1,6 +1,15 @@
 package com.aibot.serabutin.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.painterResource
+import com.aibot.serabutin.R
+import com.aibot.serabutin.ui.theme.Sky100
+import com.aibot.serabutin.ui.theme.Sky200
+import com.aibot.serabutin.ui.theme.Sky50
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,11 +84,27 @@ fun PageHeader(title: String, modifier: Modifier = Modifier, action: (@Composabl
 
 /** Judul bagian di dalam halaman, dengan aksi teks opsional ("Reset", "Lihat semua"). */
 @Composable
-fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
+fun SectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    action: String? = null,
+    onAction: () -> Unit = {},
+    accent: Boolean = false,
+) {
     Row(
         modifier.fillMaxWidth().heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (accent) {
+            // garis aksen kecil di kiri judul (dipakai selektif di Beranda)
+            Box(
+                Modifier
+                    .padding(end = 10.dp)
+                    .size(width = 4.dp, height = 18.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+        }
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         if (action != null) {
             TextButton(onClick = onAction, contentPadding = PaddingValues(horizontal = 8.dp)) {
@@ -103,12 +128,22 @@ fun IconWell(
     size: Dp = 40.dp,
     selected: Boolean = false,
     tint: Color = MaterialTheme.colorScheme.primary,
+    soft: Boolean = false,
 ) {
+    val shape = RoundedCornerShape(size * 0.3f)
+    val fill = when {
+        selected -> Modifier.background(MaterialTheme.colorScheme.primary, shape)
+        // varian lembut: gradasi putih → biru muda + garis tipis, untuk latar abstrak Beranda
+        soft -> Modifier
+            .background(Brush.verticalGradient(listOf(Color.White, Sky50)), shape)
+            .border(1.dp, Sky100, shape)
+        else -> Modifier.background(MaterialTheme.colorScheme.surfaceVariant, shape)
+    }
     Box(
         modifier
             .size(size)
-            .clip(RoundedCornerShape(size * 0.3f))
-            .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
+            .clip(shape)
+            .then(fill),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = if (selected) Color.White else tint, modifier = Modifier.size(size * 0.5f))
@@ -345,46 +380,56 @@ fun TaskCard(
     }
 }
 
-/** Kartu tugas ringkas untuk baris geser ("Peluang buat kamu"). Garis tipis, tanpa bayangan. */
+/** Kartu tugas ringkas untuk baris geser ("Peluang buat kamu"): putih, garis biru muda, aksen pojok. */
 @Composable
 fun TaskCardCompact(task: Task, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(16.dp)
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.background,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.width(220.dp),
+        shape = shape,
+        color = Color.White,
+        border = BorderStroke(1.dp, Sky100),
+        modifier = modifier
+            .width(220.dp)
+            .shadow(elevation = 3.dp, shape = shape, ambientColor = Sky200, spotColor = Sky200),
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconWell(categoryStyle(task.category).icon, size = 28.dp)
+        Box {
+            Image(
+                painterResource(R.drawable.bg_card_corner),
+                contentDescription = null,
+                modifier = Modifier.align(Alignment.TopEnd).size(64.dp),
+            )
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconWell(categoryStyle(task.category).icon, size = 28.dp, soft = true)
+                    Text(
+                        categoryShortName(task.category),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Text(
-                    categoryShortName(task.category),
-                    style = MaterialTheme.typography.labelMedium,
+                    task.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    minLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    task.place() + " · " + timeAgo(task.createdAt),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Text(
+                    formatRupiahShort(FeeCalculator.netForWorker(task.pay, task.feePercent)),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
-            Text(
-                task.title,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                minLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                task.place() + " · " + timeAgo(task.createdAt),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                formatRupiahShort(FeeCalculator.netForWorker(task.pay, task.feePercent)),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
         }
     }
 }

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bentuk organik kanan atas: lingkaran besar, gelombang, cincin tipis, dan aksen geometris kecil. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="260dp"
+    android:height="300dp"
+    android:viewportWidth="260"
+    android:viewportHeight="300">
+    <!-- lingkaran besar -->
+    <path
+        android:fillColor="#D6E5FF"
+        android:fillAlpha="0.45"
+        android:pathData="M90,20 a170,170 0 1,0 340,0 a170,170 0 1,0 -340,0" />
+    <!-- gelombang organik -->
+    <path
+        android:fillColor="#BFD5FF"
+        android:fillAlpha="0.30"
+        android:pathData="M95,0 C110,60 150,96 205,104 C232,108 250,124 260,150 L260,0 Z" />
+    <!-- cincin tipis -->
+    <path
+        android:strokeColor="#BFD5FF"
+        android:strokeAlpha="0.7"
+        android:strokeWidth="1.5"
+        android:fillColor="#00000000"
+        android:pathData="M164,176 a44,44 0 1,0 88,0 a44,44 0 1,0 -88,0" />
+    <!-- titik kecil -->
+    <path
+        android:fillColor="#BFD5FF"
+        android:fillAlpha="0.8"
+        android:pathData="M120,128 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <!-- belah ketupat kecil -->
+    <path
+        android:strokeColor="#BFD5FF"
+        android:strokeAlpha="0.7"
+        android:strokeWidth="1.5"
+        android:fillColor="#00000000"
+        android:pathData="M214,250 l12,-12 l12,12 l-12,12 Z" />
+</vector>

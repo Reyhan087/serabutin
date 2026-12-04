@@ -1,5 +1,9 @@
 package com.aibot.serabutin.feature.profile
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
+import com.aibot.serabutin.core.designsystem.BackdropStyle
+import com.aibot.serabutin.core.designsystem.UseBackdrop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
@@ -89,6 +93,7 @@ fun ProfileScreen(
 ) {
     val user by viewModel.user.collectAsState()
     val isAdmin by viewModel.isAdmin.collectAsState()
+    UseBackdrop(BackdropStyle.Subtle)
     val side = Modifier.padding(horizontal = ScreenPadding)
     val divider = @Composable { Hairline(Modifier.padding(end = ScreenPadding), inset = ScreenPadding + 50.dp) }
 
@@ -115,7 +120,7 @@ fun ProfileScreen(
             // ---------- statistik: satu baris dengan pemisah vertikal ----------
             Row(
                 side.fillMaxWidth().padding(top = 20.dp).clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant).height(IntrinsicSize.Min).padding(vertical = 14.dp),
+                    .background(Color.White).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).height(IntrinsicSize.Min).padding(vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Stat("${u.tasksCompleted}", "Tugas selesai", Modifier.weight(1f))
