@@ -1,6 +1,7 @@
 package com.aibot.serabutin.di
 
 import com.aibot.serabutin.data.repository.AuthRepository
+import com.aibot.serabutin.data.repository.TaskRepository
 import com.aibot.serabutin.data.repository.UserRepository
 import com.aibot.serabutin.data.repository.WalletRepository
 import com.google.firebase.Firebase
@@ -15,4 +16,5 @@ object AppContainer {
     val authRepository by lazy { AuthRepository(Firebase.auth) }
     val userRepository by lazy { UserRepository(Firebase.firestore) }
     val walletRepository by lazy { WalletRepository(Firebase.firestore) }
+    val taskRepository by lazy { TaskRepository(Firebase.firestore) }
 }

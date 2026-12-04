@@ -9,6 +9,8 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +24,8 @@ import com.aibot.serabutin.feature.auth.CompleteProfileScreen
 import com.aibot.serabutin.feature.auth.LoginScreen
 import com.aibot.serabutin.feature.auth.SplashScreen
 import com.aibot.serabutin.feature.auth.StartDestination
+import com.aibot.serabutin.feature.mytasks.MyTasksScreen
+import com.aibot.serabutin.feature.posttask.PostTaskScreen
 import com.aibot.serabutin.feature.profile.ProfileScreen
 import com.aibot.serabutin.feature.wallet.WalletScreen
 
@@ -52,10 +56,28 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 nav.navigate(Routes.MAIN) { popUpTo(Routes.COMPLETE_PROFILE) { inclusive = true } }
             })
         }
-        composable(Routes.MAIN) {
-            MainScreen(onLoggedOut = {
-                nav.navigate(Routes.LOGIN) { popUpTo(Routes.MAIN) { inclusive = true } }
-            })
+        composable(Routes.MAIN) { entry ->
+            // Tab yang diminta dibuka setelah kembali dari layar lain (mis. Tugas Saya setelah terbit)
+            val openTab by entry.savedStateHandle.getStateFlow<String?>(KEY_OPEN_TAB, null).collectAsState()
+            MainScreen(
+                openTab = openTab,
+                onTabOpened = { entry.savedStateHandle[KEY_OPEN_TAB] = null },
+                onPostTask = { nav.navigate(Routes.POST_TASK) },
+                onLoggedOut = {
+                    nav.navigate(Routes.LOGIN) { popUpTo(Routes.MAIN) { inclusive = true } }
+                },
+            )
+        }
+        composable(Routes.POST_TASK) {
+            fun backTo(tab: String) {
+                nav.previousBackStackEntry?.savedStateHandle?.set(KEY_OPEN_TAB, tab)
+                nav.popBackStack()
+            }
+            PostTaskScreen(
+                onClose = { nav.popBackStack() },
+                onPosted = { backTo(Routes.MY_TASKS) },
+                onGoToWallet = { backTo(Routes.WALLET) },
+            )
         }
     }
 }
@@ -69,35 +91,57 @@ private val TABS = listOf(
     Tab(Routes.PROFILE, "Profil", "👤"),
 )
 
-/** Layar utama dengan bottom bar. Isi tab Beranda dan Tugas Saya menyusul. */
+private const val KEY_OPEN_TAB = "openTab"
+
+/** Layar utama dengan bottom bar. Tombol tengah "Pasang" membuka layar Pasang Tugas. */
 @Composable
-private fun MainScreen(onLoggedOut: () -> Unit) {
+private fun MainScreen(
+    openTab: String?,
+    onTabOpened: () -> Unit,
+    onPostTask: () -> Unit,
+    onLoggedOut: () -> Unit,
+) {
     val tabNav = rememberNavController()
-    Scaffold(bottomBar = { BottomBar(tabNav) }) { padding ->
+    LaunchedEffect(openTab) {
+        if (openTab != null) {
+            tabNav.navigateToTab(openTab)
+            onTabOpened()
+        }
+    }
+    Scaffold(bottomBar = { BottomBar(tabNav, onPostTask) }) { padding ->
         NavHost(tabNav, startDestination = Routes.HOME, modifier = Modifier.padding(padding)) {
             composable(Routes.HOME) { ComingSoon("Beranda Tugas (S-06)") }
-            composable(Routes.MY_TASKS) { ComingSoon("Tugas Saya (S-09)") }
+            composable(Routes.MY_TASKS) { MyTasksScreen(onPostTask = onPostTask) }
             composable(Routes.WALLET) { WalletScreen() }
             composable(Routes.PROFILE) { ProfileScreen(onLoggedOut = onLoggedOut) }
         }
     }
 }
 
+private fun NavHostController.navigateToTab(route: String) = navigate(route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
 @Composable
-private fun BottomBar(nav: NavHostController) {
+private fun BottomBar(nav: NavHostController, onPostTask: () -> Unit) {
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
     NavigationBar {
-        TABS.forEach { tab ->
+        TABS.forEachIndexed { index, tab ->
+            if (index == 2) {
+                // Tombol tengah: Pasang Tugas (layar penuh, bukan tab)
+                NavigationBarItem(
+                    selected = false,
+                    onClick = onPostTask,
+                    icon = { Text("➕") },
+                    label = { Text("Pasang") },
+                )
+            }
             NavigationBarItem(
                 selected = current == tab.route,
-                onClick = {
-                    nav.navigate(tab.route) {
-                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
+                onClick = { nav.navigateToTab(tab.route) },
                 icon = { Text(tab.icon) },
                 label = { Text(tab.label) },
             )
