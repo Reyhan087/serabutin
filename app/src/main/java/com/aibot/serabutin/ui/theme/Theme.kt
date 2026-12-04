@@ -27,21 +27,24 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = SurfaceMuted,
     outline = Outline,
     outlineVariant = Hairline,
-    // Dialog & menu putih; Card di layar detail memakai isian abu lembut (bukan kartu bershadow).
+    // Kartu, dialog, dan menu putih di atas latar off-white.
     surfaceContainerLowest = CardWhite,
     surfaceContainerLow = CardWhite,
     surfaceContainer = CardWhite,
     surfaceContainerHigh = CardWhite,
-    surfaceContainerHighest = SurfaceMuted,
+    surfaceContainerHighest = CardWhite,
 )
 
-/** Sudut yang seragam di seluruh app: kecil 8, sedang 12, besar 16, dialog 20. */
+/**
+ * Skala sudut: kolom isian 14, chip/menu 12, kartu 16, banner & sheet 24, dialog 24.
+ * Tombol memakai bentuk pill bawaan Material 3 (CircleShape).
+ */
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(20.dp),
+    extraSmall = RoundedCornerShape(14.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(24.dp),
 )
 
 private val DarkColorScheme = darkColorScheme(

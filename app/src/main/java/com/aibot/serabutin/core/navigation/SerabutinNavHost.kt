@@ -1,5 +1,8 @@
 package com.aibot.serabutin.core.navigation
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -253,36 +256,53 @@ private fun NavHostController.navigateToTab(route: String) = navigate(route) {
 }
 
 /**
- * Bottom navigation: putih, garis tipis di atas, lima item sejajar dengan ukuran sama.
- * Tab aktif = ikon terisi + warna primary; "Pasang" di tengah memakai ikon tambah dalam kotak primary.
+ * Bottom navigation: putih, garis tipis di atas, empat tab + FAB "Pasang" di tengah.
+ * FAB berupa lingkaran 58dp berwarna primary, sedikit terangkat di atas bar.
+ * Bar sengaja tidak memakai Surface (yang memotong isi) supaya FAB yang terangkat tidak terpotong.
  */
 @Composable
 private fun BottomBar(nav: NavHostController, onPostTask: () -> Unit) {
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
-    Surface(color = Color.White) {
-        Column {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
-            Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-                TABS.forEachIndexed { index, tab ->
-                    if (index == 2) {
-                        NavItem(label = "Pasang", onClick = onPostTask, color = MaterialTheme.colorScheme.onSurfaceVariant) {
-                            Box(
-                                Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.primary),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-                            }
-                        }
-                    }
-                    val selected = current == tab.route
-                    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    NavItem(label = tab.label, onClick = { nav.navigateToTab(tab.route) }, color = color) {
-                        Icon(if (selected) tab.iconSelected else tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
-                    }
+    Column(Modifier.fillMaxWidth().background(Color.White)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
+        Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
+            TABS.forEachIndexed { index, tab ->
+                if (index == 2) PostFab(onPostTask)
+                val selected = current == tab.route
+                val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                NavItem(label = tab.label, onClick = { nav.navigateToTab(tab.route) }, color = color) {
+                    Icon(if (selected) tab.iconSelected else tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RowScope.PostFab(onClick: () -> Unit) {
+    Box(Modifier.weight(1f).fillMaxHeight()) {
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primary,
+            shadowElevation = 6.dp,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = (-24).dp)
+                .size(58.dp)
+                .semantics { contentDescription = "Pasang tugas" },
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+            }
+        }
+        Text(
+            "Pasang",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 41.dp),
+        )
     }
 }
 

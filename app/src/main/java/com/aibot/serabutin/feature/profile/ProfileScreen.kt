@@ -119,8 +119,8 @@ fun ProfileScreen(
 
             // ---------- statistik: satu baris dengan pemisah vertikal ----------
             Row(
-                side.fillMaxWidth().padding(top = 20.dp).clip(RoundedCornerShape(12.dp))
-                    .background(Color.White).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).height(IntrinsicSize.Min).padding(vertical = 14.dp),
+                side.fillMaxWidth().padding(top = 20.dp).clip(RoundedCornerShape(16.dp))
+                    .background(Color.White).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)).height(IntrinsicSize.Min).padding(vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Stat("${u.tasksCompleted}", "Tugas selesai", Modifier.weight(1f))
