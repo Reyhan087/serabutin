@@ -1,0 +1,193 @@
+package com.aibot.serabutin.data.repository
+
+import com.aibot.serabutin.domain.model.GeoPoint
+import com.aibot.serabutin.domain.model.Task
+import com.aibot.serabutin.domain.model.TaskStatus
+import com.aibot.serabutin.domain.model.TaskType
+import com.aibot.serabutin.domain.model.User
+import com.aibot.serabutin.domain.rules.FeeCalculator
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+import java.util.Date
+import com.google.firebase.firestore.GeoPoint as FirestoreGeoPoint
+
+/** Isi formulir Pasang Tugas sebelum disimpan. */
+data class NewTask(
+    val title: String,
+    val description: String,
+    val category: String,
+    val type: TaskType,
+    val pay: Long,
+    val startAt: Long,          // epoch millis
+    val durationMin: Int,
+    val location: GeoPoint?,    // wajib untuk ONSITE
+    val address: String?,
+)
+
+/** Saldo tidak cukup untuk menerbitkan tugas. [shortBy] = kekurangannya. */
+class InsufficientBalanceException(val shortBy: Long) : Exception("Saldo kurang")
+
+class TaskRepository(private val db: FirebaseFirestore) {
+    private val tasks = db.collection("tasks")
+    private val wallets = db.collection("wallets")
+    private val transactions = db.collection("transactions")
+    private val configRef = db.collection("config").document("app")
+
+    /** Simpan tugas sebagai DRAFT. Mengembalikan id tugas. */
+    suspend fun createDraft(input: NewTask, poster: User): String {
+        val ref = tasks.document()
+        val data = mutableMapOf<String, Any?>(
+            "posterId" to poster.uid,
+            "posterName" to poster.displayName,
+            "posterLevel" to poster.level,
+            "title" to input.title,
+            "description" to input.description,
+            "category" to input.category,
+            "type" to input.type.name,
+            "pay" to input.pay,
+            "feePercent" to 0,
+            "feeAmount" to 0L,
+            "startAt" to Timestamp(Date(input.startAt)),
+            "durationMin" to input.durationMin,
+            "location" to input.location?.let { FirestoreGeoPoint(it.lat, it.lng) },
+            "address" to input.address,
+            "status" to TaskStatus.DRAFT.name,
+            "workerId" to null,
+            "revisionCount" to 0,
+            "submittedAt" to null,
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp(),
+        )
+        ref.set(data).await()
+        return ref.id
+    }
+
+    /**
+     * Terbitkan: DRAFT -> OPEN, bayaran pindah dari saldo tersedia ke dana ditahan,
+     * dicatat sebagai transaksi HOLD. Semua dalam satu transaksi Firestore.
+     */
+    suspend fun publish(taskId: String, uid: String) {
+        val taskRef = tasks.document(taskId)
+        val walletRef = wallets.document(uid)
+        val txRef = transactions.document()
+        db.runTransaction { t ->
+            val task = t.get(taskRef)
+            val wallet = t.get(walletRef)
+            val config = t.get(configRef)
+            check(task.getString("status") == TaskStatus.DRAFT.name) { "Tugas ini sudah diterbitkan" }
+            val pay = task.getLong("pay") ?: 0L
+            val available = wallet.getLong("available") ?: 0L
+            val held = wallet.getLong("held") ?: 0L
+            if (available < pay) throw InsufficientBalanceException(pay - available)
+            val feePercent = (config.getLong("serviceFeePercent") ?: 5L).toInt()
+
+            t.update(
+                taskRef, mapOf(
+                    "status" to TaskStatus.OPEN.name,
+                    "feePercent" to feePercent,
+                    "feeAmount" to FeeCalculator.fee(pay, feePercent),
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                )
+            )
+            t.update(
+                walletRef, mapOf(
+                    "available" to available - pay,
+                    "held" to held + pay,
+                    "lastOp" to "HOLD",
+                    "lastTaskId" to taskId,
+                    "lastTxId" to txRef.id,
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                )
+            )
+            t.set(txRef, txData(uid, "HOLD", pay, taskId))
+            null
+        }.await()
+    }
+
+    /** Batalkan tugas OPEN (belum ada penggarap): dana ditahan kembali ke saldo tersedia. */
+    suspend fun cancel(taskId: String, uid: String) {
+        val taskRef = tasks.document(taskId)
+        val walletRef = wallets.document(uid)
+        val txRef = transactions.document()
+        db.runTransaction { t ->
+            val task = t.get(taskRef)
+            val wallet = t.get(walletRef)
+            check(task.getString("status") == TaskStatus.OPEN.name) { "Hanya tugas Terbuka yang bisa dibatalkan" }
+            val pay = task.getLong("pay") ?: 0L
+            val available = wallet.getLong("available") ?: 0L
+            val held = wallet.getLong("held") ?: 0L
+
+            t.update(taskRef, mapOf("status" to TaskStatus.CANCELLED.name, "updatedAt" to FieldValue.serverTimestamp()))
+            t.update(
+                walletRef, mapOf(
+                    "available" to available + pay,
+                    "held" to held - pay,
+                    "lastOp" to "REFUND",
+                    "lastTaskId" to taskId,
+                    "lastTxId" to txRef.id,
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                )
+            )
+            t.set(txRef, txData(uid, "REFUND", pay, taskId))
+            null
+        }.await()
+    }
+
+    /** Hapus tugas yang masih DRAFT. */
+    suspend fun deleteDraft(taskId: String) {
+        tasks.document(taskId).delete().await()
+    }
+
+    /** Tugas yang dipasang [uid], terbaru di atas (diurutkan di HP, tanpa indeks komposit). */
+    fun observePostedBy(uid: String): Flow<List<Task>> = callbackFlow {
+        val reg = tasks.whereEqualTo("posterId", uid).addSnapshotListener { snap, err ->
+            if (err != null) { close(err); return@addSnapshotListener }
+            val list = snap?.documents.orEmpty()
+                .mapNotNull { it.toTaskOrNull() }
+                .sortedByDescending { it.createdAt }
+            trySend(list)
+        }
+        awaitClose { reg.remove() }
+    }
+
+    private fun txData(uid: String, type: String, amount: Long, taskId: String?) = mapOf(
+        "uid" to uid,
+        "type" to type,
+        "amount" to amount,
+        "taskId" to taskId,
+        "createdAt" to FieldValue.serverTimestamp(),
+    )
+}
+
+/** Ubah dokumen Firestore menjadi model Task. Dokumen rusak dilewati (null). */
+fun DocumentSnapshot.toTaskOrNull(): Task? = runCatching {
+    val geo = getGeoPoint("location")
+    Task(
+        id = id,
+        posterId = getString("posterId")!!,
+        posterName = getString("posterName").orEmpty(),
+        posterLevel = (getLong("posterLevel") ?: 1L).toInt(),
+        title = getString("title").orEmpty(),
+        description = getString("description").orEmpty(),
+        category = getString("category").orEmpty(),
+        type = TaskType.valueOf(getString("type") ?: "ONLINE"),
+        pay = getLong("pay") ?: 0L,
+        feePercent = (getLong("feePercent") ?: 0L).toInt(),
+        feeAmount = getLong("feeAmount") ?: 0L,
+        startAt = getTimestamp("startAt")?.toDate()?.time ?: 0L,
+        durationMin = (getLong("durationMin") ?: 0L).toInt(),
+        location = geo?.let { GeoPoint(it.latitude, it.longitude) },
+        address = getString("address"),
+        status = TaskStatus.valueOf(getString("status") ?: "DRAFT"),
+        workerId = getString("workerId"),
+        revisionCount = (getLong("revisionCount") ?: 0L).toInt(),
+        submittedAt = getTimestamp("submittedAt")?.toDate()?.time,
+        createdAt = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
+    )
+}.getOrNull()

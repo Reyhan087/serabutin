@@ -6,6 +6,11 @@ service cloud.firestore {
     function uid()      { return request.auth.uid; }
     function isAdmin()  { return signedIn() && request.auth.token.admin == true; }
     function me()       { return get(/databases/$(db)/documents/users/$(uid())).data; }
+    function cfg()      { return get(/databases/$(db)/documents/config/app).data; }
+    function walletNow(u)   { return get(/databases/$(db)/documents/wallets/$(u)).data; }
+    function walletAfter(u) { return getAfter(/databases/$(db)/documents/wallets/$(u)).data; }
+    function taskNow(id)    { return get(/databases/$(db)/documents/tasks/$(id)).data; }
+    function taskAfter(id)  { return getAfter(/databases/$(db)/documents/tasks/$(id)).data; }
 
     // Konfigurasi: semua pengguna masuk boleh baca, hanya diubah lewat Console
     match /config/{doc} {
@@ -34,7 +39,7 @@ service cloud.firestore {
       allow read: if uid() == walletId || isAdmin();
       allow create: if uid() == walletId
         && request.resource.data.available == 0 && request.resource.data.held == 0;
-      allow update: if isAdmin() || okTopUp(walletId);
+      allow update: if isAdmin() || okTopUp(walletId) || okTaskWallet(walletId);
     }
 
     // Top-up simulasi: hanya dompet sendiri, hanya available yang naik (maks. Rp1.000.000),
@@ -51,14 +56,37 @@ service cloud.firestore {
         && getAfter(txPath).data.amount == amount;
     }
 
+    // Dompet berubah karena tugas milik sendiri, dicocokkan dengan perubahan status tugas
+    // di transaksi yang sama (lastTaskId):
+    //   HOLD   = terbitkan, DRAFT -> OPEN: available - pay, held + pay
+    //   REFUND = batal,     OPEN -> CANCELLED: held - pay, available + pay
+    function okTaskWallet(w) {
+      let after = request.resource.data;
+      let dA = after.available - resource.data.available;
+      let dH = after.held - resource.data.held;
+      let t0 = taskNow(after.lastTaskId);
+      let t1 = taskAfter(after.lastTaskId);
+      return w == uid() && t1.posterId == uid()
+        && after.diff(resource.data).affectedKeys()
+             .hasOnly(['available', 'held', 'lastOp', 'lastTaskId', 'lastTxId', 'updatedAt'])
+        && ((after.lastOp == 'HOLD' && t0.status == 'DRAFT' && t1.status == 'OPEN'
+              && dA == -t1.pay && dH == t1.pay && after.available >= 0)
+         || (after.lastOp == 'REFUND' && t0.status == 'OPEN' && t1.status == 'CANCELLED'
+              && dH == -t1.pay && dA == t1.pay));
+    }
+
     // Riwayat transaksi: pemilik membaca miliknya; dibuat hanya bersama perubahan dompet
     match /transactions/{txId} {
       allow read: if signedIn() && (resource.data.uid == uid() || isAdmin());
       allow create: if signedIn()
         && request.resource.data.uid == uid()
-        && request.resource.data.type == 'TOPUP'
         && request.resource.data.amount is int
-        && getAfter(/databases/$(db)/documents/wallets/$(uid())).data.lastTxId == txId;
+        && walletAfter(uid()).lastTxId == txId
+        && walletAfter(uid()).lastOp == request.resource.data.type
+        && (request.resource.data.type == 'TOPUP'
+          || (request.resource.data.type in ['HOLD', 'REFUND']
+              && request.resource.data.taskId == walletAfter(uid()).lastTaskId
+              && request.resource.data.amount == taskAfter(request.resource.data.taskId).pay));
     }
 
     // Verifikasi L2: pemilik mengajukan, Admin memutus
@@ -74,13 +102,42 @@ service cloud.firestore {
       }
     }
 
-    // Tugas: tahap awal, poster membuat draf; transisi status ditambah belakangan
+    // Tugas
     match /tasks/{taskId} {
       allow read: if signedIn() && (resource.data.status == 'OPEN'
-        || uid() in [resource.data.posterId, resource.data.get('workerId', '')] || isAdmin());
-      allow create: if signedIn() && request.resource.data.posterId == uid()
-        && request.resource.data.status == 'DRAFT';
-      allow delete: if resource.data.posterId == uid() && resource.data.status == 'DRAFT';
+        || resource.data.posterId == uid()
+        || resource.data.get('workerId', '') == uid()
+        || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.posterId == uid()
+        && request.resource.data.status == 'DRAFT'
+        && me().get('suspended', false) == false
+        && request.resource.data.posterLevel == me().level
+        && request.resource.data.pay is int && request.resource.data.pay > 0
+        && request.resource.data.type in ['ONLINE', 'ONSITE'];
+      allow delete: if signedIn() && resource.data.posterId == uid() && resource.data.status == 'DRAFT';
+      allow update: if isAdmin() || okTransition(resource.data, request.resource.data);
+    }
+
+    // Perubahan status tugas oleh pemiliknya (transisi lain ditambah di Minggu 2)
+    function okTransition(a, b) {
+      let changed = b.diff(a).affectedKeys();
+      return signedIn() && uid() == a.posterId && (
+        // edit draf: data poster, status, dan biaya tidak boleh diubah
+        (a.status == 'DRAFT' && b.status == 'DRAFT'
+          && !changed.hasAny(['posterId', 'posterName', 'posterLevel', 'status', 'feePercent', 'feeAmount', 'workerId']))
+        // terbitkan: biaya sesuai config, dana pindah ke held di transaksi yang sama
+     || (a.status == 'DRAFT' && b.status == 'OPEN'
+          && changed.hasOnly(['status', 'feePercent', 'feeAmount', 'updatedAt'])
+          && (a.type == 'ONLINE' || me().level >= cfg().faceToFaceMinLevel)
+          && b.feePercent == cfg().serviceFeePercent
+          && b.feeAmount == math.floor(a.pay * b.feePercent / 100)
+          && walletAfter(uid()).held == walletNow(uid()).held + a.pay)
+        // batal: hanya dari OPEN, dana kembali di transaksi yang sama
+     || (a.status == 'OPEN' && b.status == 'CANCELLED'
+          && changed.hasOnly(['status', 'updatedAt'])
+          && walletAfter(uid()).held == walletNow(uid()).held - a.pay)
+      );
     }
 
     // Notifikasi dalam aplikasi: pemilik membaca dan menandai sudah dibaca

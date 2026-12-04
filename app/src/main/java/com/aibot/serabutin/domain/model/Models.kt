@@ -53,6 +53,7 @@ data class Task(
     val workerId: String? = null,
     val revisionCount: Int = 0,
     val submittedAt: Long? = null,
+    val createdAt: Long = 0,
 )
 
 enum class ApplicationStatus { PENDING, ACCEPTED, WITHDRAWN }

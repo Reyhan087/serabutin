@@ -1,0 +1,153 @@
+package com.aibot.serabutin.feature.posttask
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.aibot.serabutin.core.config.AppConfig
+import com.aibot.serabutin.core.util.formatRupiah
+import com.aibot.serabutin.data.repository.InsufficientBalanceException
+import com.aibot.serabutin.data.repository.NewTask
+import com.aibot.serabutin.di.AppContainer
+import com.aibot.serabutin.domain.model.GeoPoint
+import com.aibot.serabutin.domain.model.TaskType
+import com.aibot.serabutin.domain.model.User
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class PostTaskViewModel : ViewModel() {
+    private val uid = AppContainer.authRepository.currentUid
+    private var me: User? = null
+    val config = AppConfig()
+
+    private val _state = MutableStateFlow(PostTaskUiState(feePercent = config.serviceFeePercent))
+    val state: StateFlow<PostTaskUiState> = _state
+
+    init {
+        val u = uid
+        if (u != null) {
+            viewModelScope.launch {
+                me = runCatching { AppContainer.userRepository.getUser(u) }.getOrNull()
+                _state.update { it.copy(myLevel = me?.level ?: 1) }
+            }
+            viewModelScope.launch {
+                AppContainer.walletRepository.observeWallet(u)
+                    .catch { }
+                    .collect { w -> _state.update { it.copy(available = w.available) } }
+            }
+        }
+    }
+
+    // ---------- input ----------
+    fun onTitle(v: String) = _state.update { it.copy(title = v.take(80), error = null) }
+    fun onDescription(v: String) = _state.update { it.copy(description = v.take(1000), error = null) }
+    fun onCategory(v: String) = _state.update { it.copy(category = v, error = null) }
+    fun onType(v: TaskType) = _state.update { it.copy(type = v, error = null) }
+    fun onAddress(v: String) = _state.update { it.copy(address = v.take(200), error = null) }
+    fun onPay(v: String) = _state.update { it.copy(payInput = v.filter(Char::isDigit).take(8), error = null) }
+    fun onStartAt(millis: Long) = _state.update { it.copy(startAt = millis, error = null) }
+    fun onDuration(min: Int) = _state.update { it.copy(durationMin = min, error = null) }
+
+    fun onLocating() = _state.update { it.copy(isLocating = true, error = null) }
+    fun onLocation(lat: Double?, lng: Double?) = _state.update {
+        if (lat == null || lng == null) it.copy(isLocating = false, error = "Lokasi belum didapat. Nyalakan GPS lalu coba lagi.")
+        else it.copy(isLocating = false, location = GeoPoint(lat, lng))
+    }
+    fun onLocationDenied() = _state.update { it.copy(isLocating = false, error = "Izin lokasi ditolak. Lokasi wajib untuk tugas tatap muka.") }
+
+    // ---------- navigasi langkah ----------
+    fun next() {
+        val s = _state.value
+        val error = validate(s)
+        if (error != null) { _state.update { it.copy(error = error) }; return }
+        _state.update { it.copy(step = (it.step + 1).coerceAtMost(LAST_STEP), error = null) }
+    }
+
+    fun back(): Boolean {
+        if (_state.value.step == 0) return false
+        _state.update { it.copy(step = it.step - 1, error = null) }
+        return true
+    }
+
+    private fun validate(s: PostTaskUiState): String? = when (s.step) {
+        0 -> when {
+            s.title.trim().length < 5 -> "Judul minimal 5 huruf"
+            s.description.trim().length < 20 -> "Deskripsi minimal 20 huruf supaya penggarap paham tugasnya"
+            s.category.isBlank() -> "Pilih kategori"
+            else -> null
+        }
+        1 -> when {
+            s.type == TaskType.ONSITE && s.myLevel < config.faceToFaceMinLevel ->
+                "Tugas tatap muka hanya untuk akun Level ${config.faceToFaceMinLevel} (terverifikasi). Pilih Online dulu."
+            s.type == TaskType.ONSITE && s.address.trim().length < 5 -> "Isi alamat atau patokan lokasi"
+            s.type == TaskType.ONSITE && s.location == null -> "Ambil titik lokasi dengan tombol \"Pakai lokasi saya\""
+            else -> null
+        }
+        2 -> when {
+            s.pay < MIN_PAY -> "Bayaran minimal ${formatRupiah(MIN_PAY)}"
+            s.pay > MAX_PAY -> "Bayaran maksimal ${formatRupiah(MAX_PAY)}"
+            s.startAt == null -> "Pilih tanggal dan jam mulai"
+            (s.startAt ?: 0L) < System.currentTimeMillis() -> "Waktu mulai sudah lewat"
+            else -> null
+        }
+        else -> null
+    }
+
+    // ---------- terbitkan ----------
+    fun publish() {
+        val s = _state.value
+        val u = uid ?: return
+        val poster = me ?: run { _state.update { it.copy(error = "Profil belum termuat, coba lagi") }; return }
+        if ((s.available ?: 0L) < s.pay) {
+            _state.update { it.copy(error = "Saldo kurang ${formatRupiah(s.pay - (s.available ?: 0L))}. Top-up dulu di Dompet.") }
+            return
+        }
+        _state.update { it.copy(isSubmitting = true, error = null) }
+        viewModelScope.launch {
+            val input = NewTask(
+                title = s.title.trim(),
+                description = s.description.trim(),
+                category = s.category,
+                type = s.type,
+                pay = s.pay,
+                startAt = s.startAt ?: System.currentTimeMillis(),
+                durationMin = s.durationMin,
+                location = if (s.type == TaskType.ONSITE) s.location else null,
+                address = if (s.type == TaskType.ONSITE) s.address.trim() else null,
+            )
+            val repo = AppContainer.taskRepository
+            val taskId = runCatching { repo.createDraft(input, poster) }.getOrElse { e ->
+                _state.update { it.copy(isSubmitting = false, error = friendly(e)) }
+                return@launch
+            }
+            runCatching { repo.publish(taskId, u) }
+                .onSuccess { _state.update { it.copy(isSubmitting = false, posted = true) } }
+                .onFailure { e ->
+                    // Draf tetap tersimpan, bisa diterbitkan lagi dari Tugas Saya
+                    _state.update { it.copy(isSubmitting = false, savedAsDraft = true, error = friendly(e)) }
+                }
+        }
+    }
+
+    companion object {
+        const val LAST_STEP = 3
+        const val MIN_PAY = 10_000L
+        const val MAX_PAY = 5_000_000L
+        val DURATIONS = listOf(30, 60, 120, 180, 240, 480)
+
+        /** Pesan error yang bisa dibaca pengguna. */
+        fun friendly(e: Throwable): String {
+            var c: Throwable? = e
+            while (c != null) {
+                if (c is InsufficientBalanceException) return "Saldo kurang ${formatRupiah(c.shortBy)}. Top-up dulu di Dompet."
+                if (c is FirebaseFirestoreException && c.code == FirebaseFirestoreException.Code.PERMISSION_DENIED)
+                    return "Ditolak server. Pastikan Security Rules terbaru sudah di-publish."
+                if (c is IllegalStateException && c.message != null) return c.message!!
+                c = c.cause
+            }
+            return "Gagal: ${e.message}"
+        }
+    }
+}
