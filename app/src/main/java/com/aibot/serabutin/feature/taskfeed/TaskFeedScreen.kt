@@ -1,6 +1,22 @@
 package com.aibot.serabutin.feature.taskfeed
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.outlined.Handshake
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.aibot.serabutin.R
+import com.aibot.serabutin.core.designsystem.BackdropBox
+import com.aibot.serabutin.core.designsystem.BackdropStyle
+import com.aibot.serabutin.core.designsystem.UseBackdrop
+import com.aibot.serabutin.ui.theme.Sky100
+import com.aibot.serabutin.ui.theme.Sky200
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +25,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -99,8 +114,10 @@ fun TaskFeedScreen(
     val f = state.filter
     val side = Modifier.padding(horizontal = ScreenPadding)
 
-    LazyColumn(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+    UseBackdrop(BackdropStyle.Home)
+
+    BackdropBox { LazyColumn(
+        Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
         // ---------- sapaan ----------
@@ -145,6 +162,7 @@ fun TaskFeedScreen(
             SectionHeader(
                 "Kategori",
                 side.padding(top = 24.dp),
+                accent = true,
                 action = if (f.category != null) "Reset" else null,
                 onAction = { f.category?.let(viewModel::toggleCategory) },
             )
@@ -153,13 +171,14 @@ fun TaskFeedScreen(
 
         // ---------- peluang buat kamu ----------
         if (!state.isFiltering) {
-            item { SectionHeader("Peluang buat kamu", side.padding(top = 24.dp)) }
+            item { SectionHeader("Peluang buat kamu", side.padding(top = 24.dp), accent = true) }
             if (state.forYou.isNotEmpty()) {
                 item {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 4.dp),
+                        contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
+                        // vertical padding di atas memberi ruang untuk bayangan tipis kartu
                         items(state.forYou, key = { "fy-" + it.id }) { t -> TaskCardCompact(t, onClick = { onOpenTask(t.id) }) }
                     }
                 }
@@ -235,6 +254,7 @@ fun TaskFeedScreen(
             item { GuideList() }
         }
     }
+    }
 }
 
 // ================================================================ bagian atas
@@ -257,7 +277,14 @@ private fun TopBar(name: String, photoUrl: String?, onOpenProfile: () -> Unit, o
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Avatar(name = name, photoUrl = photoUrl, size = 40)
+            // cincin putih tipis agar avatar terpisah dari latar biru
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .shadow(2.dp, CircleShape, ambientColor = Sky200, spotColor = Sky200)
+                    .background(Color.White, CircleShape)
+                    .padding(2.dp),
+            ) { Avatar(name = name, photoUrl = photoUrl, size = 40) }
             Column(Modifier.weight(1f)) {
                 Text(greeting(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -283,10 +310,12 @@ private fun SearchField(
     Row(
         modifier
             .fillMaxWidth()
-            .height(44.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(start = 12.dp),
+            .height(46.dp)
+            .shadow(2.dp, RoundedCornerShape(14.dp), ambientColor = Sky200, spotColor = Sky200)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.White)
+            .border(1.dp, Sky100, RoundedCornerShape(14.dp))
+            .padding(start = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Outlined.Search, contentDescription = null, tint = muted, modifier = Modifier.size(20.dp))
@@ -376,31 +405,55 @@ private fun BalanceStrip(available: Long?, held: Long, onOpenWallet: () -> Unit,
     }
 }
 
-/** Ajakan memasang tugas: tenang, satu warna, tanpa gradasi atau ilustrasi. */
+/**
+ * Banner "Butuh bantuan?": gradasi biru lembut + bentuk organik di kanan (res/drawable/bg_banner.xml)
+ * dan watermark ikon jabat tangan beropacity rendah. Teks gelap agar tetap mudah dibaca.
+ */
 @Composable
 private fun PostTaskPrompt(onPostTask: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
+    val shape = RoundedCornerShape(18.dp)
+    Box(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.06f))
-            .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .clip(shape)
+            .border(1.dp, Sky100, shape),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Butuh bantuan?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Image(
+            painterResource(R.drawable.bg_banner),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.matchParentSize(),
+        )
+        Icon(
+            Icons.Outlined.Handshake,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .offset(x = 14.dp, y = 10.dp)
+                .size(112.dp)
+                .rotate(-12f),
+        )
+        Column(
+            Modifier.fillMaxWidth(0.72f).padding(start = 18.dp, top = 18.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text("Butuh bantuan?", style = MaterialTheme.typography.titleMedium)
             Text(
                 "Pasang tugas. Dana ditahan aman sampai pekerjaan kamu setujui.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = onPostTask,
+                contentPadding = PaddingValues(start = 18.dp, end = 12.dp),
+                modifier = Modifier.height(38.dp),
+            ) {
+                Text("Pasang tugas")
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
         }
-        Button(
-            onClick = onPostTask,
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            modifier = Modifier.heightIn(min = 36.dp).height(36.dp),
-        ) { Text("Pasang") }
     }
 }
 
@@ -422,7 +475,7 @@ private fun CategoryGrid(categories: List<String>, selected: String?, onPick: (S
                             .padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        IconWell(categoryStyle(c).icon, size = 52.dp, selected = isSel)
+                        IconWell(categoryStyle(c).icon, size = 52.dp, selected = isSel, soft = true)
                         Spacer(Modifier.height(8.dp))
                         Text(
                             categoryShortName(c),

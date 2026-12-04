@@ -215,7 +215,7 @@ private fun MainScreen(
             onTabOpened()
         }
     }
-    Scaffold(bottomBar = { BottomBar(tabNav, onPostTask) }) { padding ->
+    Scaffold(bottomBar = { BottomBar(tabNav, onPostTask) }, containerColor = Color.Transparent) { padding ->
         NavHost(tabNav, startDestination = Routes.HOME, modifier = Modifier.padding(padding)) {
             composable(Routes.HOME) {
                 TaskFeedScreen(

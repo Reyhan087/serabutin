@@ -1,5 +1,8 @@
 package com.aibot.serabutin.feature.wallet
 
+import androidx.compose.foundation.border
+import com.aibot.serabutin.core.designsystem.BackdropStyle
+import com.aibot.serabutin.core.designsystem.UseBackdrop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
@@ -68,6 +71,7 @@ import java.util.Locale
 fun WalletScreen(modifier: Modifier = Modifier, viewModel: WalletViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
     val side = Modifier.padding(horizontal = ScreenPadding)
+    UseBackdrop(BackdropStyle.Subtle)
 
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { PageHeader("Dompet") }
@@ -84,7 +88,7 @@ fun WalletScreen(modifier: Modifier = Modifier, viewModel: WalletViewModel = vie
         item {
             Row(
                 side.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 14.dp, vertical = 12.dp),
+                    .background(Color.White).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

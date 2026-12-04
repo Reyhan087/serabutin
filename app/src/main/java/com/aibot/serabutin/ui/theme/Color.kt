@@ -36,3 +36,8 @@ val StatusReview = Color(0xFF7C3AED)
 val StatusDone = Color(0xFF16A34A)
 val StatusProblem = Color(0xFFDC2626)
 val StatusMuted = Color(0xFF6B7280)
+
+// Palet latar abstrak (bentuk organik & gradasi lembut)
+val Sky50 = Color(0xFFEAF2FF)
+val Sky100 = Color(0xFFD6E5FF)
+val Sky200 = Color(0xFFBFD5FF)
