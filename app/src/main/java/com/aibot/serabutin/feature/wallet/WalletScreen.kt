@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -68,7 +71,10 @@ fun WalletScreen(modifier: Modifier = Modifier, viewModel: WalletViewModel = vie
         }
 
         item {
-            Button(onClick = viewModel::openTopUp, modifier = Modifier.fillMaxWidth()) { Text("Top-up saldo") }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = viewModel::openTopUp, modifier = Modifier.weight(1f)) { Text("Top-up saldo") }
+                OutlinedButton(onClick = viewModel::openWithdraw, modifier = Modifier.weight(1f)) { Text("Tarik saldo") }
+            }
         }
 
         state.message?.let { msg ->
@@ -79,7 +85,19 @@ fun WalletScreen(modifier: Modifier = Modifier, viewModel: WalletViewModel = vie
                 }
             }
         }
-        if (!state.showTopUp) state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+        if (state.withdrawals.isNotEmpty()) {
+            item { Text("Pengajuan tarik saldo", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
+            items(state.withdrawals, key = { "wd-" + it.id }) { w ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${w.method} · ${w.accountNumber}", style = MaterialTheme.typography.bodyLarge)
+                        Text("${w.status.label} · ${DATE_FORMAT.format(Date(w.createdAt))}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text(formatRupiah(w.amount), fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        if (!state.showTopUp && !state.showWithdraw) state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
 
         item { Text("Riwayat transaksi", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
 
@@ -94,6 +112,7 @@ fun WalletScreen(modifier: Modifier = Modifier, viewModel: WalletViewModel = vie
     }
 
     if (state.showTopUp) TopUpDialog(state, viewModel)
+    if (state.showWithdraw) WithdrawDialog(state, viewModel)
 }
 
 @Composable
@@ -156,6 +175,53 @@ private fun TopUpDialog(state: WalletUiState, viewModel: WalletViewModel) {
         dismissButton = {
             TextButton(onClick = viewModel::closeTopUp, enabled = !state.isSubmitting) { Text("Batal") }
         },
+    )
+}
+
+/** S-15 Tarik Saldo: diproses manual oleh Admin (simulasi, tidak ada transfer sungguhan). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WithdrawDialog(state: WalletUiState, viewModel: WalletViewModel) {
+    AlertDialog(
+        onDismissRequest = { if (!state.isSubmitting) viewModel.closeWithdraw() },
+        title = { Text("Tarik saldo") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Saldo tersedia ${formatRupiah(state.wallet?.available ?: 0)}", style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = state.wdAmount, onValueChange = viewModel::onWdAmount,
+                    label = { Text("Nominal (Rp)") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    supportingText = { state.wdAmount.toLongOrNull()?.let { Text(formatRupiah(it)) } },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text("Tujuan", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WalletViewModel.WITHDRAW_METHODS.forEach { m ->
+                        FilterChip(selected = state.wdMethod == m, onClick = { viewModel.onWdMethod(m) }, label = { Text(m) })
+                    }
+                }
+                OutlinedTextField(
+                    value = state.wdAccountNumber, onValueChange = viewModel::onWdAccountNumber,
+                    label = { Text("No. rekening / no. HP e-wallet") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = state.wdAccountName, onValueChange = viewModel::onWdAccountName,
+                    label = { Text("Nama pemilik") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text("Saldo langsung dipotong dan diproses Admin. Kalau ditolak, saldo kembali utuh.", style = MaterialTheme.typography.bodySmall)
+                state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            Button(onClick = viewModel::submitWithdraw, enabled = !state.isSubmitting) {
+                Text(if (state.isSubmitting) "Memproses..." else "Ajukan")
+            }
+        },
+        dismissButton = { TextButton(onClick = viewModel::closeWithdraw, enabled = !state.isSubmitting) { Text("Batal") } },
     )
 }
 

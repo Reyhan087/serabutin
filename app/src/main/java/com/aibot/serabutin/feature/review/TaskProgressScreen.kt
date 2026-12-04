@@ -165,12 +165,31 @@ private fun Actions(
                 if (canClaim) Button(onClick = { vm.open(ProgressDialog.CLAIM) }, modifier = Modifier.fillMaxWidth()) { Text("Klaim pembayaran") }
             }
 
+            TaskStatus.DISPUTED -> Text(
+                "⚖️ Sedang disengketakan. Admin akan meninjau bukti, catatan revisi, dan log Mode Aman. Dana tetap ditahan.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+
+            TaskStatus.RESOLVED -> {
+                val d = state.dispute
+                Text(
+                    "⚖️ Diputus Admin: penggarap ${d?.workerPct ?: "-"}%, pemberi tugas ${d?.posterPct ?: "-"}%.",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                d?.decisionNote?.let { Text("Catatan Admin: $it", style = MaterialTheme.typography.bodySmall) }
+            }
+
             TaskStatus.COMPLETED -> Text(
                 if (isPoster) "✅ Selesai. Dana sudah diteruskan ke penggarap." else "✅ Selesai. Bayaran sudah masuk ke Dompet.",
                 style = MaterialTheme.typography.titleSmall,
             )
 
             else -> Unit
+        }
+        if (task.status == TaskStatus.SUBMITTED || task.status == TaskStatus.REVISION) {
+            TextButton(onClick = { vm.open(ProgressDialog.DISPUTE) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Ada masalah? Ajukan sengketa")
+            }
         }
     }
 }
@@ -186,6 +205,7 @@ private fun ConfirmDialog(d: ProgressDialog, task: Task?, state: TaskProgressUiS
                     ProgressDialog.APPROVE -> "Setujui hasil kerja?"
                     ProgressDialog.REVISION -> "Minta revisi"
                     ProgressDialog.CLAIM -> "Klaim pembayaran?"
+                    ProgressDialog.DISPUTE -> "Ajukan sengketa"
                 }
             )
         },
@@ -194,6 +214,17 @@ private fun ConfirmDialog(d: ProgressDialog, task: Task?, state: TaskProgressUiS
                 when (d) {
                     ProgressDialog.APPROVE -> Text("${formatRupiah(net)} akan diteruskan ke penggarap. Tindakan ini tidak bisa dibatalkan.")
                     ProgressDialog.CLAIM -> Text("${formatRupiah(net)} akan masuk ke Dompetmu.")
+                    ProgressDialog.DISPUTE -> {
+                        Text(
+                            "Admin akan memutus apakah dana ke penggarap, kembali ke pemberi tugas, atau dibagi. Ajukan hanya kalau tidak bisa diselesaikan lewat revisi.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        OutlinedTextField(
+                            value = state.revisionNote, onValueChange = vm::onRevisionNote,
+                            label = { Text("Jelaskan masalahnya") },
+                            minLines = 3, modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     ProgressDialog.REVISION -> OutlinedTextField(
                         value = state.revisionNote, onValueChange = vm::onRevisionNote,
                         label = { Text("Apa yang perlu diperbaiki?") },
