@@ -16,6 +16,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -59,12 +65,16 @@ fun SplashScreen(onDecided: (StartDestination) -> Unit, viewModel: SplashViewMod
     val destination by viewModel.destination.collectAsState()
     val alpha = remember { Animatable(0f) }
     val scale = remember { Animatable(0.86f) }
+    // Posisi kilau: -1 = di luar kiri logo, 2 = sudah lewat kanan.
+    val shine = remember { Animatable(-1f) }
     var animationDone by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        launch { alpha.animateTo(1f, tween(durationMillis = 600, easing = FastOutSlowInEasing)) }
-        scale.animateTo(1f, tween(durationMillis = 750, easing = FastOutSlowInEasing))
-        delay(250)
+        launch { alpha.animateTo(1f, tween(durationMillis = 900, easing = FastOutSlowInEasing)) }
+        scale.animateTo(1f, tween(durationMillis = 1100, easing = FastOutSlowInEasing))
+        delay(150)
+        shine.animateTo(2f, tween(durationMillis = 1300, easing = FastOutSlowInEasing))
+        delay(500)
         animationDone = true
     }
     LaunchedEffect(destination, animationDone) {
@@ -82,6 +92,28 @@ fun SplashScreen(onDecided: (StartDestination) -> Unit, viewModel: SplashViewMod
                     this.alpha = alpha.value
                     scaleX = scale.value
                     scaleY = scale.value
+                    // Offscreen supaya kilau hanya tergambar di atas piksel logo.
+                    compositingStrategy = CompositingStrategy.Offscreen
+                }
+                .drawWithContent {
+                    drawContent()
+                    val p = shine.value
+                    if (p > -1f && p < 2f) {
+                        val band = size.width * 0.35f
+                        val x = size.width * p
+                        drawRect(
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0f),
+                                    Color.White.copy(alpha = 0.75f),
+                                    Color.White.copy(alpha = 0f),
+                                ),
+                                start = Offset(x - band, 0f),
+                                end = Offset(x, size.height * 0.6f),
+                            ),
+                            blendMode = BlendMode.SrcAtop,
+                        )
+                    }
                 },
         )
     }
