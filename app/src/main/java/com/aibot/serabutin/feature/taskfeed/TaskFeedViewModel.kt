@@ -6,44 +6,90 @@ import com.aibot.serabutin.core.config.AppConfig
 import com.aibot.serabutin.di.AppContainer
 import com.aibot.serabutin.domain.model.Task
 import com.aibot.serabutin.domain.model.TaskType
+import com.aibot.serabutin.domain.model.User
+import com.aibot.serabutin.domain.model.Wallet
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class FeedFilter(val query: String = "", val category: String? = null, val type: TaskType? = null)
 
 data class TaskFeedUiState(
-    val tasks: List<Task>? = null,          // null = memuat
-    val category: String? = null,          // null = semua
-    val type: TaskType? = null,            // null = semua
+    val me: User? = null,
+    val wallet: Wallet? = null,
+    val tasks: List<Task>? = null,           // hasil filter, null = memuat
+    val forYou: List<Task> = emptyList(),    // cocok dengan keahlian/kota
+    val topWorkers: List<User> = emptyList(),
+    val filter: FeedFilter = FeedFilter(),
     val error: String? = null,
-)
+) {
+    val isFiltering: Boolean get() = filter.query.isNotBlank() || filter.category != null || filter.type != null
+}
 
-/** S-06 Beranda Tugas: 50 tugas Terbuka terbaru, filter di HP, tugas milik sendiri disembunyikan. */
+/** S-06 Beranda: 50 tugas Terbuka terbaru, filter & cari di HP, tugas milik sendiri disembunyikan. */
 class TaskFeedViewModel : ViewModel() {
     private val uid = AppContainer.authRepository.currentUid
     val config = AppConfig()
 
-    private val filter = MutableStateFlow<Pair<String?, TaskType?>>(null to null)
+    private val filter = MutableStateFlow(FeedFilter())
     private val error = MutableStateFlow<String?>(null)
+    private val topWorkers = MutableStateFlow<List<User>>(emptyList())
+
+    private val me: StateFlow<User?> = (uid?.let { AppContainer.userRepository.observeUser(it) } ?: emptyFlow())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val wallet: StateFlow<Wallet?> = (uid?.let { AppContainer.walletRepository.observeWallet(it) } ?: emptyFlow())
+        .catch { }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val source = AppContainer.taskRepository.observeOpenTasks()
         .catch { e -> error.value = "Gagal memuat tugas: ${e.message}"; emit(emptyList()) }
 
-    val state: StateFlow<TaskFeedUiState> = combine(source, filter, error) { all, (cat, type), err ->
+    val state: StateFlow<TaskFeedUiState> = combine(source, filter, me, wallet, combine(error, topWorkers) { e, t -> e to t }) { all, f, user, w, (err, top) ->
+        val others = all.filter { it.posterId != uid }
+        val q = f.query.trim().lowercase()
         TaskFeedUiState(
-            tasks = all.filter { t ->
-                t.posterId != uid &&
-                    (cat == null || t.category == cat) &&
-                    (type == null || t.type == type)
+            me = user,
+            wallet = w,
+            tasks = others.filter { t ->
+                (q.isEmpty() || listOf(t.title, t.category, t.address.orEmpty(), t.posterName, t.description)
+                    .any { it.lowercase().contains(q) }) &&
+                    (f.category == null || t.category == f.category) &&
+                    (f.type == null || t.type == f.type)
             },
-            category = cat,
-            type = type,
+            forYou = forYou(others, user),
+            topWorkers = top,
+            filter = f,
             error = err,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TaskFeedUiState())
 
-    fun setCategory(c: String?) { filter.value = c to filter.value.second }
-    fun setType(t: TaskType?) { filter.value = filter.value.first to t }
+    init {
+        viewModelScope.launch {
+            topWorkers.value = runCatching { AppContainer.userRepository.topWorkers() }.getOrDefault(emptyList())
+        }
+    }
+
+    /** Tugas yang cocok dengan keahlian atau kota pengguna. */
+    private fun forYou(tasks: List<Task>, user: User?): List<Task> {
+        if (user == null) return emptyList()
+        val skills = user.skills.map { it.lowercase() }.filter { it.length >= 3 }
+        val city = user.city.lowercase().trim()
+        return tasks.filter { t ->
+            val text = (t.title + " " + t.description + " " + t.category).lowercase()
+            skills.any { text.contains(it) } ||
+                (city.isNotEmpty() && t.type == TaskType.ONSITE && t.address.orEmpty().lowercase().contains(city))
+        }.take(10)
+    }
+
+    fun setQuery(q: String) { filter.value = filter.value.copy(query = q.take(50)) }
+    fun toggleCategory(c: String) {
+        filter.value = filter.value.copy(category = if (filter.value.category == c) null else c)
+    }
+    fun setType(t: TaskType?) { filter.value = filter.value.copy(type = t) }
+    fun clearFilter() { filter.value = FeedFilter() }
 }

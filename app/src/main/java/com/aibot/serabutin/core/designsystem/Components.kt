@@ -23,8 +23,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import com.aibot.serabutin.core.util.formatDateTime
-import com.aibot.serabutin.core.util.formatRupiah
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.width
+import com.aibot.serabutin.core.util.formatRupiahShort
+import com.aibot.serabutin.core.util.timeAgo
+import com.aibot.serabutin.domain.rules.FeeCalculator
 import com.aibot.serabutin.domain.model.TaskType
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -98,7 +101,40 @@ fun BrandLogo(modifier: Modifier = Modifier, big: Boolean = true) {
     }
 }
 
-/** Kartu tugas untuk Beranda dan daftar lain. */
+/** Kotak ikon kategori di kiri kartu tugas. */
+@Composable
+fun CategoryTile(category: String, modifier: Modifier = Modifier, size: Int = 76, showLabel: Boolean = true) {
+    val st = categoryStyle(category)
+    Surface(shape = RoundedCornerShape(14.dp), color = st.tint.copy(alpha = 0.16f), modifier = modifier.size(size.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(st.icon, style = if (size >= 70) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge)
+            if (showLabel) {
+                Text(
+                    categoryShortName(category),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = st.tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetaLine(icon: String, text: String, modifier: Modifier = Modifier) {
+    Text(
+        "$icon  $text",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+/** Kartu tugas untuk daftar (Beranda "Baru diposting", Tugas Saya). */
 @Composable
 fun TaskCard(
     task: com.aibot.serabutin.domain.model.Task,
@@ -106,30 +142,84 @@ fun TaskCard(
     modifier: Modifier = Modifier,
     showStatus: Boolean = false,
 ) {
-    androidx.compose.material3.Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    androidx.compose.material3.Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CategoryTile(task.category)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     task.title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
                 )
-                if (showStatus) StatusChip(task.status)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        formatRupiahShort(FeeCalculator.netForWorker(task.pay, task.feePercent)),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(" buat kamu", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    if (showStatus) StatusChip(task.status)
+                }
+                Row {
+                    MetaLine("📍", if (task.type == TaskType.ONLINE) "Remote" else task.address.orEmpty(), Modifier.weight(1f))
+                    MetaLine("🕒", timeAgo(task.createdAt))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    MetaLine("👤", task.posterName, Modifier.weight(1f, fill = false))
+                    if (task.posterLevel >= 2) {
+                        Text(
+                            "  ✓ Terverifikasi",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
             }
-            Text(
-                "${task.category} · ${if (task.type == TaskType.ONLINE) "Online" else "Tatap muka"}",
-                style = MaterialTheme.typography.bodySmall,
-            )
-            if (task.type == TaskType.ONSITE && !task.address.isNullOrBlank()) {
-                Text("📍 ${task.address}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Kartu tugas kecil untuk baris geser ("Peluang buat kamu"). */
+@Composable
+fun TaskCardCompact(task: com.aibot.serabutin.domain.model.Task, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val st = categoryStyle(task.category)
+    androidx.compose.material3.Card(onClick = onClick, shape = RoundedCornerShape(18.dp), modifier = modifier.width(240.dp)) {
+        Column {
+            Row(
+                Modifier.fillMaxWidth().background(st.tint.copy(alpha = 0.16f)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(st.icon)
+                Text(categoryShortName(task.category), style = MaterialTheme.typography.labelLarge, color = st.tint, modifier = Modifier.weight(1f))
+                Text(if (task.type == TaskType.ONLINE) "Online" else "Tatap muka", style = MaterialTheme.typography.labelSmall)
             }
-            Text("🗓 ${formatDateTime(task.startAt)}", style = MaterialTheme.typography.bodySmall)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(formatRupiah(task.pay), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text("${task.posterName} · L${task.posterLevel}", style = MaterialTheme.typography.bodySmall)
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    task.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    minLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    formatRupiahShort(FeeCalculator.netForWorker(task.pay, task.feePercent)) + " buat kamu",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                )
+                MetaLine("📍", if (task.type == TaskType.ONLINE) "Remote" else task.address.orEmpty())
+                MetaLine("🕒", timeAgo(task.createdAt))
+                MetaLine("👤", task.posterName + if (task.posterLevel >= 2) " ✓" else "")
             }
         }
     }
