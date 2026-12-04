@@ -41,8 +41,9 @@ class SafeModeViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         viewModelScope.launch {
             AppContainer.taskRepository.observeTask(taskId).collect { t ->
                 _state.update { it.copy(task = t) }
-                if (t != null && t.workerId == uid && _state.value.session == null) {
-                    runCatching { repo.ensureCreated(taskId, t.workerId, t.posterId) }
+                val workerId = t?.workerId
+                if (t != null && workerId != null && workerId == uid && _state.value.session == null) {
+                    runCatching { repo.ensureCreated(taskId, workerId, t.posterId) }
                         .onFailure { e -> _state.update { it.copy(error = "Gagal menyiapkan Mode Aman: ${e.message}") } }
                 }
             }
