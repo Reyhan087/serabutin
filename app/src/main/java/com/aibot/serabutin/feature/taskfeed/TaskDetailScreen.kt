@@ -41,6 +41,7 @@ import com.aibot.serabutin.domain.rules.FeeCalculator
 fun TaskDetailScreen(
     onBack: () -> Unit,
     onOpenApplicants: (String) -> Unit,
+    onOpenProgress: (String) -> Unit,
     viewModel: TaskDetailViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -52,7 +53,7 @@ fun TaskDetailScreen(
         val task = state.task
         if (state.loading) CircularProgressIndicator()
         else if (task == null) Text("Tugas tidak ditemukan atau sudah tidak terbuka.")
-        else TaskDetailBody(state, task, viewModel, onOpenApplicants)
+        else TaskDetailBody(state, task, viewModel, onOpenApplicants, onOpenProgress)
     }
 
     if (state.showApplyDialog) ApplyDialog(state, viewModel)
@@ -64,6 +65,7 @@ private fun ColumnScope.TaskDetailBody(
     task: Task,
     viewModel: TaskDetailViewModel,
     onOpenApplicants: (String) -> Unit,
+    onOpenProgress: (String) -> Unit,
 ) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -116,6 +118,9 @@ private fun ColumnScope.TaskDetailBody(
         when {
             state.isMine -> Button(onClick = { onOpenApplicants(task.id) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Lihat pelamar")
+            }
+            app?.status == ApplicationStatus.ACCEPTED -> Button(onClick = { onOpenProgress(task.id) }, modifier = Modifier.fillMaxWidth()) {
+                Text("🎉 Kamu terpilih! Buka pengerjaan")
             }
             app != null -> Text(
                 when (app.status) {

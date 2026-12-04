@@ -1,6 +1,7 @@
 package com.aibot.serabutin.data.repository
 
 import com.aibot.serabutin.domain.model.GeoPoint
+import com.aibot.serabutin.domain.model.Proof
 import com.aibot.serabutin.domain.model.Task
 import com.aibot.serabutin.domain.model.TaskStatus
 import com.aibot.serabutin.domain.model.TaskType
@@ -34,6 +35,11 @@ data class NewTask(
 class InsufficientBalanceException(val shortBy: Long) : Exception("Saldo kurang")
 
 class TaskRepository(private val db: FirebaseFirestore) {
+    companion object {
+        /** Dompet penampung biaya layanan (dibuat manual di Console, Langkah 7a). */
+        const val PLATFORM_WALLET = "platform"
+    }
+
     private val tasks = db.collection("tasks")
     private val wallets = db.collection("wallets")
     private val transactions = db.collection("transactions")
@@ -215,6 +221,139 @@ class TaskRepository(private val db: FirebaseFirestore) {
         }.await()
     }
 
+    // ---------- pengerjaan, bukti, tinjau, pencairan ----------
+
+    /**
+     * Penggarap mengirim hasil kerja: bukti ronde ke-N disimpan di tasks/{id}/proofs/round-N,
+     * tugas IN_PROGRESS/REVISION -> SUBMITTED, submittedAt = waktu server (untuk hitungan 72 jam).
+     */
+    suspend fun submitProof(taskId: String, uid: String, photoUrls: List<String>, note: String) {
+        val taskRef = tasks.document(taskId)
+        db.runTransaction { t ->
+            val task = t.get(taskRef)
+            val status = task.getString("status")
+            check(status == TaskStatus.IN_PROGRESS.name || status == TaskStatus.REVISION.name) { "Tugas ini tidak sedang dikerjakan" }
+            check(task.getString("workerId") == uid) { "Kamu bukan penggarap tugas ini" }
+            val round = (task.getLong("revisionCount") ?: 0L) + 1
+            t.set(
+                taskRef.collection("proofs").document("round-$round"), mapOf(
+                    "round" to round,
+                    "photoUrls" to photoUrls,
+                    "note" to note,
+                    "workerId" to uid,
+                    "submittedAt" to FieldValue.serverTimestamp(),
+                )
+            )
+            t.update(
+                taskRef, mapOf(
+                    "status" to TaskStatus.SUBMITTED.name,
+                    "submittedAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                )
+            )
+            null
+        }.await()
+    }
+
+    /** Semua bukti sebuah tugas, ronde terbaru di atas. */
+    fun observeProofs(taskId: String): Flow<List<Proof>> = callbackFlow {
+        val reg = tasks.document(taskId).collection("proofs").addSnapshotListener { snap, err ->
+            if (err != null) { trySend(emptyList()); return@addSnapshotListener }
+            @Suppress("UNCHECKED_CAST")
+            val list = snap?.documents.orEmpty().map { d ->
+                Proof(
+                    round = (d.getLong("round") ?: 1L).toInt(),
+                    photoUrls = (d.get("photoUrls") as? List<String>).orEmpty(),
+                    note = d.getString("note").orEmpty(),
+                    submittedAt = d.getTimestamp("submittedAt")?.toDate()?.time ?: System.currentTimeMillis(),
+                )
+            }.sortedByDescending { it.round }
+            trySend(list)
+        }
+        awaitClose { reg.remove() }
+    }
+
+    /** Pemberi tugas minta revisi: SUBMITTED -> REVISION, revisionCount + 1 (maks. dari config). */
+    suspend fun requestRevision(taskId: String, note: String) {
+        val taskRef = tasks.document(taskId)
+        db.runTransaction { t ->
+            val task = t.get(taskRef)
+            val config = t.get(configRef)
+            check(task.getString("status") == TaskStatus.SUBMITTED.name) { "Hasil belum dikirim" }
+            val count = task.getLong("revisionCount") ?: 0L
+            val max = config.getLong("maxRevisions") ?: 2L
+            check(count < max) { "Batas revisi ($max kali) sudah habis. Setujui atau ajukan sengketa." }
+            t.update(
+                taskRef, mapOf(
+                    "status" to TaskStatus.REVISION.name,
+                    "revisionCount" to count + 1,
+                    "revisionNote" to note,
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                )
+            )
+            null
+        }.await()
+    }
+
+    /**
+     * Dana cair (SUBMITTED -> COMPLETED). Dipanggil pemberi tugas (Setujui) atau penggarap
+     * (Klaim Pembayaran setelah 72 jam). Dalam satu transaksi:
+     * dompet pemberi tugas held - pay, dompet penggarap available + (pay - fee),
+     * dompet platform available + fee, transaksi RELEASE + FEE, tasksCompleted penggarap + 1.
+     */
+    suspend fun release(taskId: String) {
+        val taskRef = tasks.document(taskId)
+        db.runTransaction { t ->
+            val task = t.get(taskRef)
+            check(task.getString("status") == TaskStatus.SUBMITTED.name) { "Tugas ini belum menunggu persetujuan" }
+            val pay = task.getLong("pay") ?: 0L
+            val fee = task.getLong("feeAmount") ?: 0L
+            val posterId = task.getString("posterId")!!
+            val workerId = task.getString("workerId")!!
+            val releaseTx = transactions.document()
+            val feeTx = transactions.document()
+
+            t.update(taskRef, mapOf("status" to TaskStatus.COMPLETED.name, "updatedAt" to FieldValue.serverTimestamp()))
+            t.update(
+                wallets.document(posterId), mapOf(
+                    "held" to FieldValue.increment(-pay),
+                    "lastOp" to "RELEASE",
+                    "lastTaskId" to taskId,
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                )
+            )
+            t.update(
+                wallets.document(workerId), mapOf(
+                    "available" to FieldValue.increment(pay - fee),
+                    "lastOp" to "RELEASE",
+                    "lastTaskId" to taskId,
+                    "lastTxId" to releaseTx.id,
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                )
+            )
+            t.set(releaseTx, txData(workerId, "RELEASE", pay - fee, taskId))
+            if (fee > 0) {
+                t.update(
+                    wallets.document(PLATFORM_WALLET), mapOf(
+                        "available" to FieldValue.increment(fee),
+                        "lastOp" to "FEE",
+                        "lastTaskId" to taskId,
+                        "lastTxId" to feeTx.id,
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    )
+                )
+                t.set(feeTx, txData(PLATFORM_WALLET, "FEE", fee, taskId))
+            }
+            t.update(
+                db.collection("users").document(workerId), mapOf(
+                    "tasksCompleted" to FieldValue.increment(1),
+                    "lastCompletedTaskId" to taskId,
+                )
+            )
+            null
+        }.await()
+    }
+
     private fun txData(uid: String, type: String, amount: Long, taskId: String?) = mapOf(
         "uid" to uid,
         "type" to type,
@@ -246,6 +385,7 @@ fun DocumentSnapshot.toTaskOrNull(): Task? = runCatching {
         status = TaskStatus.valueOf(getString("status") ?: "DRAFT"),
         workerId = getString("workerId"),
         revisionCount = (getLong("revisionCount") ?: 0L).toInt(),
+        revisionNote = getString("revisionNote"),
         submittedAt = getTimestamp("submittedAt")?.toDate()?.time,
         createdAt = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
     )

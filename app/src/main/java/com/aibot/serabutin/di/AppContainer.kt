@@ -1,5 +1,7 @@
 package com.aibot.serabutin.di
 
+import android.content.Context
+import com.aibot.serabutin.data.remote.CloudinaryUploader
 import com.aibot.serabutin.data.repository.ApplicationRepository
 import com.aibot.serabutin.data.repository.AuthRepository
 import com.aibot.serabutin.data.repository.TaskRepository
@@ -14,6 +16,12 @@ import com.google.firebase.firestore.firestore
  * ViewModel mengambil repository dari sini, misalnya AppContainer.authRepository.
  */
 object AppContainer {
+    private lateinit var appContext: Context
+
+    /** Dipanggil sekali dari SerabutinApp.onCreate(). */
+    fun init(context: Context) { appContext = context.applicationContext }
+
+    val cloudinaryUploader by lazy { CloudinaryUploader(appContext) }
     val authRepository by lazy { AuthRepository(Firebase.auth) }
     val userRepository by lazy { UserRepository(Firebase.firestore) }
     val walletRepository by lazy { WalletRepository(Firebase.firestore) }
