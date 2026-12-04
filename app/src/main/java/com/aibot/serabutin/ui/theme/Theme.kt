@@ -1,6 +1,5 @@
 package com.aibot.serabutin.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -8,47 +7,56 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 private val LightColorScheme = lightColorScheme(
-    primary = Teal40,
+    primary = Blue40,
     onPrimary = Color.White,
-    primaryContainer = Teal90,
-    onPrimaryContainer = Teal10,
-    secondary = Orange40,
+    primaryContainer = Blue90,
+    onPrimaryContainer = Blue10,
+    secondary = Amber40,
     onSecondary = Color.White,
-    secondaryContainer = Orange90,
-    onSecondaryContainer = Orange30,
-    tertiary = Teal30,
-    background = Neutral99,
-    surface = Neutral99,
-    surfaceVariant = Neutral95,
-    surfaceContainer = Neutral95,
-    surfaceContainerHigh = Color(0xFFE9EFEE),
-    surfaceContainerHighest = Color(0xFFE2E9E8),
+    secondaryContainer = Amber90,
+    onSecondaryContainer = Color(0xFF5A3500),
+    tertiary = Blue60,
+    background = Background,
+    onBackground = TextMain,
+    surface = Background,
+    onSurface = TextMain,
+    onSurfaceVariant = TextSub,
+    surfaceVariant = Blue95,
+    outline = Outline,
+    outlineVariant = Outline,
+    // Kartu (Card) dan bottom bar memakai warna "container" ini: dibuat putih
+    surfaceContainerLowest = CardWhite,
+    surfaceContainerLow = CardWhite,
+    surfaceContainer = CardWhite,
+    surfaceContainerHigh = CardWhite,
+    surfaceContainerHighest = CardWhite,
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Teal80,
-    onPrimary = Teal10,
-    primaryContainer = Teal30,
-    onPrimaryContainer = Teal90,
-    secondary = Orange80,
-    onSecondary = Orange30,
-    secondaryContainer = Orange30,
-    onSecondaryContainer = Orange90,
-    tertiary = Teal80,
-    background = Neutral10,
-    surface = Neutral10,
-    surfaceContainer = Neutral20,
-    surfaceContainerHigh = Color(0xFF26302F),
-    surfaceContainerHighest = Color(0xFF2E3938),
+    primary = Blue80,
+    onPrimary = Blue10,
+    primaryContainer = Blue30,
+    onPrimaryContainer = Blue90,
+    secondary = Color(0xFFFFC266),
+    tertiary = Blue80,
+    background = DarkBg,
+    surface = DarkBg,
+    surfaceVariant = Color(0xFF1E2840),
+    outline = DarkOutline,
+    outlineVariant = DarkOutline,
+    surfaceContainerLow = DarkCard,
+    surfaceContainer = DarkCard,
+    surfaceContainerHigh = DarkCard,
+    surfaceContainerHighest = DarkCard,
 )
 
 /**
- * Tema Serabut.in. Warna dinamis (ikut wallpaper Android 12+) sengaja dimatikan
- * supaya tampilan app selalu sama di semua HP.
+ * Tema Serabut.in. Sengaja selalu terang (mengikuti desain referensi),
+ * walaupun HP memakai mode gelap. Ubah [darkTheme] ke isSystemInDarkTheme() kalau mau ikut HP.
  */
 @Composable
 fun SerabutinTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
