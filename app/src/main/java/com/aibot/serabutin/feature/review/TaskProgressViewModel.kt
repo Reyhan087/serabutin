@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aibot.serabutin.core.config.AppConfig
+import com.aibot.serabutin.data.repository.SafeSession
 import com.aibot.serabutin.di.AppContainer
 import com.aibot.serabutin.domain.model.Proof
 import com.aibot.serabutin.domain.model.Task
@@ -20,6 +21,7 @@ data class TaskProgressUiState(
     val task: Task? = null,
     val worker: User? = null,
     val proofs: List<Proof> = emptyList(),
+    val safeSession: SafeSession? = null,
     val dialog: ProgressDialog? = null,
     val revisionNote: String = "",
     val isSubmitting: Boolean = false,
@@ -50,6 +52,9 @@ class TaskProgressViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         }
         viewModelScope.launch {
             repo.observeProofs(taskId).collect { p -> _state.update { it.copy(proofs = p) } }
+        }
+        viewModelScope.launch {
+            AppContainer.safeSessionRepository.observe(taskId).collect { s -> _state.update { it.copy(safeSession = s) } }
         }
     }
 
