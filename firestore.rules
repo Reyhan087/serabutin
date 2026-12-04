@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid()      { return request.auth.uid; }
+    function isAdmin()  { return signedIn() && request.auth.token.admin == true; }
+    function me()       { return get(/databases/$(db)/documents/users/$(uid())).data; }
+
+    // Konfigurasi: semua pengguna masuk boleh baca, hanya diubah lewat Console
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Profil publik: semua akun sama (bisa pasang dan kerjakan tugas), level awal 1
+    match /users/{userId} {
+      allow read: if signedIn();
+      allow create: if uid() == userId
+        && request.resource.data.get('suspended', false) == false
+        && request.resource.data.level == 1;
+      allow update: if isAdmin() || (uid() == userId
+        && request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['displayName', 'photoUrl', 'city', 'skills', 'businessName']));
+
+      // Data privat: nomor HP, email, kontak darurat
+      match /private/{doc} {
+        allow read, write: if uid() == userId || isAdmin();
+      }
+    }
+
+    // Dompet: dibuat kosong saat daftar; saldo hanya berubah lewat aksi yang dicek di bawah
+    match /wallets/{walletId} {
+      allow read: if uid() == walletId || isAdmin();
+      allow create: if uid() == walletId
+        && request.resource.data.available == 0 && request.resource.data.held == 0;
+      allow update: if isAdmin() || okTopUp(walletId);
+    }
+
+    // Top-up simulasi: hanya dompet sendiri, hanya available yang naik (maks. Rp1.000.000),
+    // dan wajib ditulis bersama dokumen transactions baru yang nominalnya sama.
+    function okTopUp(w) {
+      let after = request.resource.data;
+      let amount = after.available - resource.data.available;
+      let txPath = /databases/$(db)/documents/transactions/$(after.lastTxId);
+      return w == uid()
+        && after.diff(resource.data).affectedKeys().hasOnly(['available', 'lastOp', 'lastTxId', 'updatedAt'])
+        && after.lastOp == 'TOPUP'
+        && amount > 0 && amount <= 1000000
+        && !exists(txPath)
+        && getAfter(txPath).data.amount == amount;
+    }
+
+    // Riwayat transaksi: pemilik membaca miliknya; dibuat hanya bersama perubahan dompet
+    match /transactions/{txId} {
+      allow read: if signedIn() && (resource.data.uid == uid() || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.uid == uid()
+        && request.resource.data.type == 'TOPUP'
+        && request.resource.data.amount is int
+        && getAfter(/databases/$(db)/documents/wallets/$(uid())).data.lastTxId == txId;
+    }
+
+    // Verifikasi L2: pemilik mengajukan, Admin memutus
+    match /verifications/{userId} {
+      allow read: if uid() == userId || isAdmin();
+      allow create: if uid() == userId && request.resource.data.status == 'PENDING';
+      allow update: if isAdmin();
+
+      // KTP dan selfie: pemilik hanya boleh menulis, hanya Admin yang boleh membaca
+      match /images/{img} {
+        allow create, update: if uid() == userId && img in ['ktp', 'selfie'];
+        allow read, delete: if isAdmin();
+      }
+    }
+
+    // Tugas: tahap awal, poster membuat draf; transisi status ditambah belakangan
+    match /tasks/{taskId} {
+      allow read: if signedIn() && (resource.data.status == 'OPEN'
+        || uid() in [resource.data.posterId, resource.data.get('workerId', '')] || isAdmin());
+      allow create: if signedIn() && request.resource.data.posterId == uid()
+        && request.resource.data.status == 'DRAFT';
+      allow delete: if resource.data.posterId == uid() && resource.data.status == 'DRAFT';
+    }
+
+    // Notifikasi dalam aplikasi: pemilik membaca dan menandai sudah dibaca
+    match /notifications/{userId}/items/{id} {
+      allow read: if uid() == userId;
+      allow update: if uid() == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+
+    // Semua path lain otomatis ditolak.
+  }
+}

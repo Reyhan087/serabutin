@@ -23,6 +23,7 @@ import com.aibot.serabutin.feature.auth.LoginScreen
 import com.aibot.serabutin.feature.auth.SplashScreen
 import com.aibot.serabutin.feature.auth.StartDestination
 import com.aibot.serabutin.feature.profile.ProfileScreen
+import com.aibot.serabutin.feature.wallet.WalletScreen
 
 /** Navigasi utama: Splash -> Masuk/Daftar -> Lengkapi Profil -> Main (bottom bar). */
 @Composable
@@ -68,7 +69,7 @@ private val TABS = listOf(
     Tab(Routes.PROFILE, "Profil", "👤"),
 )
 
-/** Layar utama dengan bottom bar. Isi tab Beranda, Tugas Saya, dan Dompet menyusul. */
+/** Layar utama dengan bottom bar. Isi tab Beranda dan Tugas Saya menyusul. */
 @Composable
 private fun MainScreen(onLoggedOut: () -> Unit) {
     val tabNav = rememberNavController()
@@ -76,7 +77,7 @@ private fun MainScreen(onLoggedOut: () -> Unit) {
         NavHost(tabNav, startDestination = Routes.HOME, modifier = Modifier.padding(padding)) {
             composable(Routes.HOME) { ComingSoon("Beranda Tugas (S-06)") }
             composable(Routes.MY_TASKS) { ComingSoon("Tugas Saya (S-09)") }
-            composable(Routes.WALLET) { ComingSoon("Dompet (S-14)") }
+            composable(Routes.WALLET) { WalletScreen() }
             composable(Routes.PROFILE) { ProfileScreen(onLoggedOut = onLoggedOut) }
         }
     }

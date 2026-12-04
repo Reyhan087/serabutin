@@ -71,7 +71,16 @@ data class Proof(val round: Int, val photoUrls: List<String>, val note: String, 
 
 data class Wallet(val available: Long = 0, val held: Long = 0)
 
-enum class TxType { TOPUP, HOLD, RELEASE, FEE, REFUND, WITHDRAW, SPLIT }
+/** [sign] +1 berarti saldo tersedia bertambah, -1 berarti berkurang. */
+enum class TxType(val label: String, val sign: Int) {
+    TOPUP("Top-up", 1),
+    HOLD("Dana ditahan untuk tugas", -1),
+    RELEASE("Pembayaran tugas", 1),
+    FEE("Biaya layanan", -1),
+    REFUND("Pengembalian dana", 1),
+    WITHDRAW("Tarik saldo", -1),
+    SPLIT("Pembagian sengketa", 1),
+}
 
 data class Transaction(val id: String, val uid: String, val type: TxType, val amount: Long, val taskId: String?, val createdAt: Long)
 
