@@ -156,6 +156,65 @@ class TaskRepository(private val db: FirebaseFirestore) {
         awaitClose { reg.remove() }
     }
 
+    /**
+     * Tugas Terbuka terbaru untuk Beranda. Tanpa orderBy supaya tidak butuh indeks komposit;
+     * diurutkan dan dibatasi 50 di HP.
+     */
+    fun observeOpenTasks(): Flow<List<Task>> = callbackFlow {
+        val reg = tasks.whereEqualTo("status", TaskStatus.OPEN.name).limit(200)
+            .addSnapshotListener { snap, err ->
+                if (err != null) { close(err); return@addSnapshotListener }
+                val list = snap?.documents.orEmpty()
+                    .mapNotNull { it.toTaskOrNull() }
+                    .sortedByDescending { it.createdAt }
+                    .take(50)
+                trySend(list)
+            }
+        awaitClose { reg.remove() }
+    }
+
+    /** Satu tugas, ikut berubah otomatis. null kalau tidak ada atau tidak boleh dibaca. */
+    fun observeTask(taskId: String): Flow<Task?> = callbackFlow {
+        val reg = tasks.document(taskId).addSnapshotListener { snap, err ->
+            if (err != null) { trySend(null); return@addSnapshotListener }
+            trySend(snap?.takeIf { it.exists() }?.toTaskOrNull())
+        }
+        awaitClose { reg.remove() }
+    }
+
+    /** Tugas yang sedang/pernah dikerjakan [uid] sebagai penggarap. */
+    fun observeWorkingOn(uid: String): Flow<List<Task>> = callbackFlow {
+        val reg = tasks.whereEqualTo("workerId", uid).addSnapshotListener { snap, err ->
+            if (err != null) { close(err); return@addSnapshotListener }
+            trySend(snap?.documents.orEmpty().mapNotNull { it.toTaskOrNull() }.sortedByDescending { it.startAt })
+        }
+        awaitClose { reg.remove() }
+    }
+
+    /**
+     * Pilih penggarap: OPEN -> IN_PROGRESS, workerId diisi, lamarannya jadi ACCEPTED.
+     * Dana tetap ditahan sampai hasil disetujui.
+     */
+    suspend fun chooseWorker(taskId: String, workerId: String) {
+        val taskRef = tasks.document(taskId)
+        val appRef = taskRef.collection("applications").document(workerId)
+        db.runTransaction { t ->
+            val task = t.get(taskRef)
+            val app = t.get(appRef)
+            check(task.getString("status") == TaskStatus.OPEN.name) { "Tugas ini sudah tidak Terbuka" }
+            check(app.exists()) { "Lamaran tidak ditemukan" }
+            t.update(
+                taskRef, mapOf(
+                    "status" to TaskStatus.IN_PROGRESS.name,
+                    "workerId" to workerId,
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                )
+            )
+            t.update(appRef, mapOf("status" to "ACCEPTED"))
+            null
+        }.await()
+    }
+
     private fun txData(uid: String, type: String, amount: Long, taskId: String?) = mapOf(
         "uid" to uid,
         "type" to type,

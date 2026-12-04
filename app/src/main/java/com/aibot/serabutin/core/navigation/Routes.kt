@@ -15,6 +15,10 @@ object Routes {
 
     const val TASK_DETAIL = "task/{taskId}"   // S-07
     const val POST_TASK = "post_task"         // S-16
+    const val APPLICANTS = "applicants/{taskId}" // S-17
+
+    fun taskDetail(taskId: String) = "task/$taskId"
+    fun applicants(taskId: String) = "applicants/$taskId"
     const val SAFE_MODE = "safe_mode/{taskId}" // S-11
     const val ADMIN_HOME = "admin"            // S-21
 }

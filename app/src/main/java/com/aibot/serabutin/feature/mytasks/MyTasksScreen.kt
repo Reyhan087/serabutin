@@ -3,6 +3,8 @@ package com.aibot.serabutin.feature.mytasks
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aibot.serabutin.core.designsystem.StatusChip
+import com.aibot.serabutin.core.designsystem.TaskCard
 import com.aibot.serabutin.core.util.formatRupiah
 import com.aibot.serabutin.domain.model.Task
 import com.aibot.serabutin.domain.model.TaskStatus
@@ -37,7 +40,12 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun MyTasksScreen(onPostTask: () -> Unit, viewModel: MyTasksViewModel = viewModel()) {
+fun MyTasksScreen(
+    onPostTask: () -> Unit,
+    onOpenTask: (String) -> Unit,
+    onOpenApplicants: (String) -> Unit,
+    viewModel: MyTasksViewModel = viewModel(),
+) {
     val state by viewModel.state.collectAsState()
     var confirmCancel by remember { mutableStateOf<Task?>(null) }
 
@@ -79,10 +87,19 @@ fun MyTasksScreen(onPostTask: () -> Unit, viewModel: MyTasksViewModel = viewMode
                     onPublish = { viewModel.publish(task.id) },
                     onCancel = { confirmCancel = task },
                     onDelete = { viewModel.deleteDraft(task.id) },
+                    onApplicants = { onOpenApplicants(task.id) },
                 )
             }
         }
-        item { Text("Yang saya kerjakan: segera dibuat (setelah fitur Lamar).", style = MaterialTheme.typography.bodySmall) }
+        item { Text("Yang saya kerjakan", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp)) }
+        if (state.working.isEmpty()) {
+            item { Text("Belum ada. Lamar tugas di Beranda, tugas yang kamu menangkan muncul di sini.", style = MaterialTheme.typography.bodySmall) }
+        } else {
+            items(state.working, key = { "w-" + it.id }) { task ->
+                TaskCard(task, onClick = { onOpenTask(task.id) }, showStatus = true)
+            }
+        }
+        item { Spacer(Modifier.height(16.dp)) }
     }
 
     confirmCancel?.let { task ->
@@ -99,7 +116,14 @@ fun MyTasksScreen(onPostTask: () -> Unit, viewModel: MyTasksViewModel = viewMode
 }
 
 @Composable
-private fun PostedTaskCard(task: Task, busy: Boolean, onPublish: () -> Unit, onCancel: () -> Unit, onDelete: () -> Unit) {
+private fun PostedTaskCard(
+    task: Task,
+    busy: Boolean,
+    onPublish: () -> Unit,
+    onCancel: () -> Unit,
+    onDelete: () -> Unit,
+    onApplicants: () -> Unit,
+) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -119,8 +143,12 @@ private fun PostedTaskCard(task: Task, busy: Boolean, onPublish: () -> Unit, onC
                         Button(onClick = onPublish, enabled = !busy) { Text("Terbitkan") }
                         OutlinedButton(onClick = onDelete, enabled = !busy) { Text("Hapus") }
                     }
-                    TaskStatus.OPEN -> OutlinedButton(onClick = onCancel, enabled = !busy) { Text("Batalkan") }
-                    else -> Unit
+                    TaskStatus.OPEN -> {
+                        Button(onClick = onApplicants, enabled = !busy) { Text("Lihat pelamar") }
+                        OutlinedButton(onClick = onCancel, enabled = !busy) { Text("Batalkan") }
+                    }
+                    TaskStatus.CANCELLED -> Unit
+                    else -> OutlinedButton(onClick = onApplicants) { Text("Penggarap") }
                 }
                 if (busy) CircularProgressIndicator(Modifier.padding(start = 8.dp))
             }

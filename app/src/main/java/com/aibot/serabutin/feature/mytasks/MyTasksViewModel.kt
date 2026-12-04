@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 
 data class MyTasksUiState(
     val posted: List<Task>? = null,     // null = masih memuat
+    val working: List<Task> = emptyList(),
     val busyTaskId: String? = null,     // tugas yang sedang diproses (tombolnya dimatikan)
     val error: String? = null,
     val message: String? = null,
@@ -32,6 +33,11 @@ class MyTasksViewModel : ViewModel() {
                 repo.observePostedBy(u)
                     .catch { e -> _state.update { it.copy(posted = emptyList(), error = "Gagal memuat: ${e.message}") } }
                     .collect { list -> _state.update { it.copy(posted = list) } }
+            }
+            viewModelScope.launch {
+                repo.observeWorkingOn(u)
+                    .catch { e -> _state.update { it.copy(error = "Gagal memuat: ${e.message}") } }
+                    .collect { list -> _state.update { it.copy(working = list) } }
             }
         }
     }

@@ -106,7 +106,7 @@ service cloud.firestore {
     match /tasks/{taskId} {
       allow read: if signedIn() && (resource.data.status == 'OPEN'
         || resource.data.posterId == uid()
-        || resource.data.get('workerId', '') == uid()
+        || resource.data.workerId == uid()
         || isAdmin());
       allow create: if signedIn()
         && request.resource.data.posterId == uid()
@@ -116,11 +116,32 @@ service cloud.firestore {
         && request.resource.data.pay is int && request.resource.data.pay > 0
         && request.resource.data.type in ['ONLINE', 'ONSITE'];
       allow delete: if signedIn() && resource.data.posterId == uid() && resource.data.status == 'DRAFT';
-      allow update: if isAdmin() || okTransition(resource.data, request.resource.data);
+      allow update: if isAdmin() || okTransition(taskId, resource.data, request.resource.data);
+
+      // Lamaran: id dokumen = uid pelamar, jadi satu orang satu lamaran per tugas
+      match /applications/{workerId} {
+        allow read: if signedIn() && (uid() == workerId || uid() == taskNow(taskId).posterId || isAdmin());
+        allow create: if signedIn() && uid() == workerId
+          && request.resource.data.workerId == workerId
+          && request.resource.data.status == 'PENDING'
+          && request.resource.data.workerName == me().displayName
+          && request.resource.data.workerLevel == me().level
+          && request.resource.data.workerTasksCompleted == me().tasksCompleted
+          && me().get('suspended', false) == false
+          && uid() != taskNow(taskId).posterId          // tidak bisa melamar tugas sendiri
+          && taskNow(taskId).status == 'OPEN'
+          && (taskNow(taskId).type == 'ONLINE' || me().level >= cfg().faceToFaceMinLevel);
+        // pemilik menandai lamaran terpilih, bersamaan dengan tugas menjadi IN_PROGRESS
+        allow update: if signedIn() && uid() == taskNow(taskId).posterId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'ACCEPTED'
+          && taskAfter(taskId).status == 'IN_PROGRESS'
+          && taskAfter(taskId).workerId == workerId;
+      }
     }
 
     // Perubahan status tugas oleh pemiliknya (transisi lain ditambah di Minggu 2)
-    function okTransition(a, b) {
+    function okTransition(taskId, a, b) {
       let changed = b.diff(a).affectedKeys();
       return signedIn() && uid() == a.posterId && (
         // edit draf: data poster, status, dan biaya tidak boleh diubah
@@ -133,6 +154,11 @@ service cloud.firestore {
           && b.feePercent == cfg().serviceFeePercent
           && b.feeAmount == math.floor(a.pay * b.feePercent / 100)
           && walletAfter(uid()).held == walletNow(uid()).held + a.pay)
+        // pilih penggarap: harus orang yang memang melamar, bukan diri sendiri
+     || (a.status == 'OPEN' && b.status == 'IN_PROGRESS'
+          && changed.hasOnly(['status', 'workerId', 'updatedAt'])
+          && b.workerId != uid()
+          && exists(/databases/$(db)/documents/tasks/$(taskId)/applications/$(b.workerId)))
         // batal: hanya dari OPEN, dana kembali di transaksi yang sama
      || (a.status == 'OPEN' && b.status == 'CANCELLED'
           && changed.hasOnly(['status', 'updatedAt'])
