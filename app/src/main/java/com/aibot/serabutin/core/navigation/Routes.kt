@@ -16,6 +16,11 @@ object Routes {
     const val TASK_DETAIL = "task/{taskId}"   // S-07
     const val POST_TASK = "post_task"         // S-16
     const val APPLICANTS = "applicants/{taskId}" // S-17
+    const val PROGRESS = "progress/{taskId}"     // S-10 Pengerjaan + S-18 Tinjau Hasil
+    const val SUBMIT_PROOF = "proof/{taskId}"    // S-12
+
+    fun progress(taskId: String) = "progress/$taskId"
+    fun submitProof(taskId: String) = "proof/$taskId"
 
     fun taskDetail(taskId: String) = "task/$taskId"
     fun applicants(taskId: String) = "applicants/$taskId"

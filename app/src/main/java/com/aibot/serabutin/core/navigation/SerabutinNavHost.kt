@@ -26,6 +26,8 @@ import com.aibot.serabutin.feature.mytasks.MyTasksScreen
 import com.aibot.serabutin.feature.posttask.ApplicantsScreen
 import com.aibot.serabutin.feature.posttask.PostTaskScreen
 import com.aibot.serabutin.feature.profile.ProfileScreen
+import com.aibot.serabutin.feature.proof.SubmitProofScreen
+import com.aibot.serabutin.feature.review.TaskProgressScreen
 import com.aibot.serabutin.feature.taskfeed.TaskDetailScreen
 import com.aibot.serabutin.feature.taskfeed.TaskFeedScreen
 import com.aibot.serabutin.feature.wallet.WalletScreen
@@ -66,6 +68,7 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 onPostTask = { nav.navigate(Routes.POST_TASK) },
                 onOpenTask = { id -> nav.navigate(Routes.taskDetail(id)) },
                 onOpenApplicants = { id -> nav.navigate(Routes.applicants(id)) },
+                onOpenProgress = { id -> nav.navigate(Routes.progress(id)) },
                 onLoggedOut = {
                     nav.navigate(Routes.LOGIN) { popUpTo(Routes.MAIN) { inclusive = true } }
                 },
@@ -89,6 +92,7 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
             TaskDetailScreen(
                 onBack = { nav.popBackStack() },
                 onOpenApplicants = { id -> nav.navigate(Routes.applicants(id)) },
+                onOpenProgress = { id -> nav.navigate(Routes.progress(id)) },
             )
         }
         composable(
@@ -96,6 +100,21 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
             arguments = listOf(navArgument("taskId") { type = NavType.StringType }),
         ) {
             ApplicantsScreen(onBack = { nav.popBackStack() })
+        }
+        composable(
+            Routes.PROGRESS,
+            arguments = listOf(navArgument("taskId") { type = NavType.StringType }),
+        ) {
+            TaskProgressScreen(
+                onBack = { nav.popBackStack() },
+                onSubmitProof = { id -> nav.navigate(Routes.submitProof(id)) },
+            )
+        }
+        composable(
+            Routes.SUBMIT_PROOF,
+            arguments = listOf(navArgument("taskId") { type = NavType.StringType }),
+        ) {
+            SubmitProofScreen(onBack = { nav.popBackStack() }, onDone = { nav.popBackStack() })
         }
     }
 }
@@ -119,6 +138,7 @@ private fun MainScreen(
     onPostTask: () -> Unit,
     onOpenTask: (String) -> Unit,
     onOpenApplicants: (String) -> Unit,
+    onOpenProgress: (String) -> Unit,
     onLoggedOut: () -> Unit,
 ) {
     val tabNav = rememberNavController()
@@ -132,7 +152,11 @@ private fun MainScreen(
         NavHost(tabNav, startDestination = Routes.HOME, modifier = Modifier.padding(padding)) {
             composable(Routes.HOME) { TaskFeedScreen(onOpenTask = onOpenTask) }
             composable(Routes.MY_TASKS) {
-                MyTasksScreen(onPostTask = onPostTask, onOpenTask = onOpenTask, onOpenApplicants = onOpenApplicants)
+                MyTasksScreen(
+                    onPostTask = onPostTask,
+                    onOpenApplicants = onOpenApplicants,
+                    onOpenProgress = onOpenProgress,
+                )
             }
             composable(Routes.WALLET) { WalletScreen() }
             composable(Routes.PROFILE) { ProfileScreen(onLoggedOut = onLoggedOut) }

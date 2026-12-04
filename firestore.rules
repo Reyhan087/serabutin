@@ -26,7 +26,8 @@ service cloud.firestore {
         && request.resource.data.level == 1;
       allow update: if isAdmin() || (uid() == userId
         && request.resource.data.diff(resource.data).affectedKeys()
-           .hasOnly(['displayName', 'photoUrl', 'city', 'skills', 'businessName']));
+           .hasOnly(['displayName', 'photoUrl', 'city', 'skills', 'businessName']))
+        || okCompletedCounter(userId);
 
       // Data privat: nomor HP, email, kontak darurat
       match /private/{doc} {
@@ -34,12 +35,29 @@ service cloud.firestore {
       }
     }
 
+    // tasksCompleted penggarap naik 1, hanya bersama dana cair tugas yang dia kerjakan
+    function okCompletedCounter(userId) {
+      let after = request.resource.data;
+      let tid = after.lastCompletedTaskId;
+      return signedIn()
+        && after.diff(resource.data).affectedKeys().hasOnly(['tasksCompleted', 'lastCompletedTaskId'])
+        && after.tasksCompleted == resource.data.get('tasksCompleted', 0) + 1
+        && releasing(tid) && taskNow(tid).workerId == userId;
+    }
+
+    // Dana cair: tugas SUBMITTED -> COMPLETED di request ini, dipicu pemberi tugas atau penggarapnya
+    function releasing(tid) {
+      let t0 = taskNow(tid);
+      return t0.status == 'SUBMITTED' && taskAfter(tid).status == 'COMPLETED'
+        && uid() in [t0.posterId, t0.workerId];
+    }
+
     // Dompet: dibuat kosong saat daftar; saldo hanya berubah lewat aksi yang dicek di bawah
     match /wallets/{walletId} {
       allow read: if uid() == walletId || isAdmin();
       allow create: if uid() == walletId
         && request.resource.data.available == 0 && request.resource.data.held == 0;
-      allow update: if isAdmin() || okTopUp(walletId) || okTaskWallet(walletId);
+      allow update: if isAdmin() || okTopUp(walletId) || okTaskWallet(walletId) || okRelease(walletId);
     }
 
     // Top-up simulasi: hanya dompet sendiri, hanya available yang naik (maks. Rp1.000.000),
@@ -75,18 +93,40 @@ service cloud.firestore {
               && dH == -t1.pay && dA == t1.pay));
     }
 
+    // Dana cair: tiga dompet berubah dalam satu transaksi
+    //   pemberi tugas: held - pay;  penggarap: available + (pay - fee);  platform: available + fee
+    function okRelease(w) {
+      let after = request.resource.data;
+      let t0 = taskNow(after.lastTaskId);
+      let dA = after.available - resource.data.available;
+      let dH = after.held - resource.data.held;
+      return signedIn() && releasing(after.lastTaskId)
+        && after.diff(resource.data).affectedKeys()
+             .hasOnly(['available', 'held', 'lastOp', 'lastTaskId', 'lastTxId', 'updatedAt'])
+        && ((w == t0.posterId && after.lastOp == 'RELEASE' && dH == -t0.pay && dA == 0)
+         || (w == t0.workerId && after.lastOp == 'RELEASE' && dA == t0.pay - t0.feeAmount && dH == 0)
+         || (w == 'platform' && after.lastOp == 'FEE' && dA == t0.feeAmount && dH == 0));
+    }
+
     // Riwayat transaksi: pemilik membaca miliknya; dibuat hanya bersama perubahan dompet
     match /transactions/{txId} {
       allow read: if signedIn() && (resource.data.uid == uid() || isAdmin());
-      allow create: if signedIn()
-        && request.resource.data.uid == uid()
-        && request.resource.data.amount is int
-        && walletAfter(uid()).lastTxId == txId
-        && walletAfter(uid()).lastOp == request.resource.data.type
-        && (request.resource.data.type == 'TOPUP'
-          || (request.resource.data.type in ['HOLD', 'REFUND']
-              && request.resource.data.taskId == walletAfter(uid()).lastTaskId
-              && request.resource.data.amount == taskAfter(request.resource.data.taskId).pay));
+      // Setiap transaksi harus ditunjuk oleh dompet pemiliknya (lastTxId) di request yang sama
+      allow create: if signedIn() && okTx(txId, request.resource.data);
+    }
+
+    function okTx(txId, d) {
+      let w = walletAfter(d.uid);
+      return d.amount is int && w.lastTxId == txId && w.lastOp == d.type
+        && (
+          (d.uid == uid() && d.type == 'TOPUP')
+       || (d.uid == uid() && d.type in ['HOLD', 'REFUND']
+            && d.taskId == w.lastTaskId && d.amount == taskAfter(d.taskId).pay)
+       || (d.type == 'RELEASE' && releasing(d.taskId) && d.uid == taskNow(d.taskId).workerId
+            && d.amount == taskNow(d.taskId).pay - taskNow(d.taskId).feeAmount)
+       || (d.type == 'FEE' && releasing(d.taskId) && d.uid == 'platform'
+            && d.amount == taskNow(d.taskId).feeAmount)
+        );
     }
 
     // Verifikasi L2: pemilik mengajukan, Admin memutus
@@ -138,32 +178,60 @@ service cloud.firestore {
           && taskAfter(taskId).status == 'IN_PROGRESS'
           && taskAfter(taskId).workerId == workerId;
       }
+
+      // Bukti kerja: hanya penggarap, bersamaan dengan tugas menjadi SUBMITTED
+      match /proofs/{proofId} {
+        allow read: if signedIn()
+          && (uid() in [taskNow(taskId).posterId, taskNow(taskId).workerId] || isAdmin());
+        allow create: if signedIn() && uid() == taskNow(taskId).workerId
+          && taskAfter(taskId).status == 'SUBMITTED'
+          && request.resource.data.round == taskNow(taskId).revisionCount + 1
+          && proofId == 'round-' + string(request.resource.data.round)
+          && request.resource.data.photoUrls is list
+          && request.resource.data.photoUrls.size() >= 1
+          && request.resource.data.photoUrls.size() <= cfg().maxProofPhotos;
+      }
     }
 
-    // Perubahan status tugas oleh pemiliknya (transisi lain ditambah di Minggu 2)
+    // Perubahan status tugas (sama dengan TaskStateMachine di aplikasi)
     function okTransition(taskId, a, b) {
       let changed = b.diff(a).affectedKeys();
-      return signedIn() && uid() == a.posterId && (
+      let poster = signedIn() && uid() == a.posterId;
+      let worker = signedIn() && uid() == a.get('workerId', '');
+      return
         // edit draf: data poster, status, dan biaya tidak boleh diubah
-        (a.status == 'DRAFT' && b.status == 'DRAFT'
+        (poster && a.status == 'DRAFT' && b.status == 'DRAFT'
           && !changed.hasAny(['posterId', 'posterName', 'posterLevel', 'status', 'feePercent', 'feeAmount', 'workerId']))
         // terbitkan: biaya sesuai config, dana pindah ke held di transaksi yang sama
-     || (a.status == 'DRAFT' && b.status == 'OPEN'
+     || (poster && a.status == 'DRAFT' && b.status == 'OPEN'
           && changed.hasOnly(['status', 'feePercent', 'feeAmount', 'updatedAt'])
           && (a.type == 'ONLINE' || me().level >= cfg().faceToFaceMinLevel)
           && b.feePercent == cfg().serviceFeePercent
           && b.feeAmount == math.floor(a.pay * b.feePercent / 100)
           && walletAfter(uid()).held == walletNow(uid()).held + a.pay)
+        // batal: hanya dari OPEN, dana kembali di transaksi yang sama
+     || (poster && a.status == 'OPEN' && b.status == 'CANCELLED'
+          && changed.hasOnly(['status', 'updatedAt'])
+          && walletAfter(uid()).held == walletNow(uid()).held - a.pay)
         // pilih penggarap: harus orang yang memang melamar, bukan diri sendiri
-     || (a.status == 'OPEN' && b.status == 'IN_PROGRESS'
+     || (poster && a.status == 'OPEN' && b.status == 'IN_PROGRESS'
           && changed.hasOnly(['status', 'workerId', 'updatedAt'])
           && b.workerId != uid()
           && exists(/databases/$(db)/documents/tasks/$(taskId)/applications/$(b.workerId)))
-        // batal: hanya dari OPEN, dana kembali di transaksi yang sama
-     || (a.status == 'OPEN' && b.status == 'CANCELLED'
+        // kirim hasil: penggarap, waktu kirim = waktu server
+     || (worker && a.status in ['IN_PROGRESS', 'REVISION'] && b.status == 'SUBMITTED'
+          && changed.hasOnly(['status', 'submittedAt', 'updatedAt'])
+          && b.submittedAt == request.time)
+        // minta revisi: pemberi tugas, maks. maxRevisions kali
+     || (poster && a.status == 'SUBMITTED' && b.status == 'REVISION'
+          && changed.hasOnly(['status', 'revisionCount', 'revisionNote', 'updatedAt'])
+          && b.revisionCount == a.revisionCount + 1
+          && b.revisionCount <= cfg().maxRevisions)
+        // setujui (pemberi tugas) atau klaim setelah autoApproveHours (penggarap): dana cair
+     || ((poster || (worker && request.time >= a.submittedAt + duration.value(cfg().autoApproveHours, 'h')))
+          && a.status == 'SUBMITTED' && b.status == 'COMPLETED'
           && changed.hasOnly(['status', 'updatedAt'])
-          && walletAfter(uid()).held == walletNow(uid()).held - a.pay)
-      );
+          && walletAfter(a.workerId).available == walletNow(a.workerId).available + a.pay - a.feeAmount);
     }
 
     // Notifikasi dalam aplikasi: pemilik membaca dan menandai sudah dibaca

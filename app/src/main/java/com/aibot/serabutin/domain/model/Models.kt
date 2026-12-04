@@ -52,6 +52,7 @@ data class Task(
     val status: TaskStatus = TaskStatus.DRAFT,
     val workerId: String? = null,
     val revisionCount: Int = 0,
+    val revisionNote: String? = null,
     val submittedAt: Long? = null,
     val createdAt: Long = 0,
 )

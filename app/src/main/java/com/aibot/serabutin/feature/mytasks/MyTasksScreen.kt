@@ -42,8 +42,8 @@ import java.util.Locale
 @Composable
 fun MyTasksScreen(
     onPostTask: () -> Unit,
-    onOpenTask: (String) -> Unit,
     onOpenApplicants: (String) -> Unit,
+    onOpenProgress: (String) -> Unit,
     viewModel: MyTasksViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -88,6 +88,7 @@ fun MyTasksScreen(
                     onCancel = { confirmCancel = task },
                     onDelete = { viewModel.deleteDraft(task.id) },
                     onApplicants = { onOpenApplicants(task.id) },
+                    onProgress = { onOpenProgress(task.id) },
                 )
             }
         }
@@ -96,7 +97,7 @@ fun MyTasksScreen(
             item { Text("Belum ada. Lamar tugas di Beranda, tugas yang kamu menangkan muncul di sini.", style = MaterialTheme.typography.bodySmall) }
         } else {
             items(state.working, key = { "w-" + it.id }) { task ->
-                TaskCard(task, onClick = { onOpenTask(task.id) }, showStatus = true)
+                TaskCard(task, onClick = { onOpenProgress(task.id) }, showStatus = true)
             }
         }
         item { Spacer(Modifier.height(16.dp)) }
@@ -123,6 +124,7 @@ private fun PostedTaskCard(
     onCancel: () -> Unit,
     onDelete: () -> Unit,
     onApplicants: () -> Unit,
+    onProgress: () -> Unit,
 ) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -148,7 +150,8 @@ private fun PostedTaskCard(
                         OutlinedButton(onClick = onCancel, enabled = !busy) { Text("Batalkan") }
                     }
                     TaskStatus.CANCELLED -> Unit
-                    else -> OutlinedButton(onClick = onApplicants) { Text("Penggarap") }
+                    TaskStatus.SUBMITTED -> Button(onClick = onProgress) { Text("Tinjau hasil") }
+                    else -> OutlinedButton(onClick = onProgress) { Text("Lihat progres") }
                 }
                 if (busy) CircularProgressIndicator(Modifier.padding(start = 8.dp))
             }
