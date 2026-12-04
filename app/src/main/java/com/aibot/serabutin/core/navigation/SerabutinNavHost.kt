@@ -301,7 +301,7 @@ private fun RowScope.PostFab(onClick: () -> Unit) {
             "Pasang",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 41.dp),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 42.dp),
         )
     }
 }
