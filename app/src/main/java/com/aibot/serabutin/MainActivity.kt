@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.aibot.serabutin.feature.devtest.SmokeTestScreen
 import com.aibot.serabutin.ui.theme.SerabutinTheme
 
 class MainActivity : ComponentActivity() {
@@ -20,10 +21,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             SerabutinTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                    // Sementara: layar uji Langkah 8. Nanti diganti NavHost.
+                    SmokeTestScreen(modifier = Modifier.padding(innerPadding))
                 }
             }
         }
