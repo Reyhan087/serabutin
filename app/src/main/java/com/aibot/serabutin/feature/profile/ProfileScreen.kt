@@ -68,6 +68,10 @@ fun ProfileScreen(
             if (u.skills.isNotEmpty()) Text("Keahlian: ${u.skills.joinToString()}")
             u.businessName?.let { Text("Usaha: $it") }
             Text("Tugas selesai: ${u.tasksCompleted}")
+            Text(
+                if (u.ratingCount == 0L) "Rating: belum ada"
+                else "Rating: ⭐ %.1f dari %d ulasan".format(u.ratingSum.toDouble() / u.ratingCount, u.ratingCount)
+            )
             OutlinedButton(onClick = onOpenVerification, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Text(if (u.level >= 2) "Status verifikasi" else "Verifikasi akun (naik ke Level 2)")
             }

@@ -51,13 +51,24 @@ class AdminViewModel : ViewModel() {
     fun cancelReject() = _state.update { it.copy(showReject = false) }
     fun onReason(v: String) = _state.update { it.copy(rejectReason = v.take(200), error = null) }
 
-    fun approve() = decide { repo.approve(it.uid); "${it.displayName} disetujui, sekarang Level 2" }
+    fun approve() = decide {
+        repo.approve(it.uid)
+        notify(it.uid, "✅ Akun terverifikasi", "Selamat, akunmu sekarang Level 2 dan bisa mengambil tugas tatap muka.")
+        "${it.displayName} disetujui, sekarang Level 2"
+    }
 
     fun reject() {
         val reason = _state.value.rejectReason.trim()
         if (reason.length < 5) { _state.update { it.copy(error = "Tulis alasan penolakan") }; return }
-        decide { repo.reject(it.uid, reason); "${it.displayName} ditolak" }
+        decide {
+            repo.reject(it.uid, reason)
+            notify(it.uid, "Verifikasi ditolak", "Alasan: $reason. Silakan ajukan ulang di Profil.")
+            "${it.displayName} ditolak"
+        }
     }
+
+    private suspend fun notify(to: String, title: String, body: String) =
+        AppContainer.notificationRepository.send(to, AppContainer.authRepository.currentUid, title, body)
 
     private fun decide(action: suspend (Verification) -> String) {
         val v = _state.value.selected ?: return

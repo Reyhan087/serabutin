@@ -46,7 +46,13 @@ class ApplicantsViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         _state.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
             runCatching { AppContainer.taskRepository.chooseWorker(taskId, app.workerId) }
-                .onSuccess { _state.update { it.copy(isSubmitting = false, confirm = null) } }
+                .onSuccess {
+                    _state.update { it.copy(isSubmitting = false, confirm = null) }
+                    val t = _state.value.task
+                    AppContainer.notificationRepository.send(
+                        app.workerId, t?.posterId, "🎉 Kamu terpilih!", "Kamu dipilih mengerjakan \"${t?.title}\". Buka Tugas Saya.", taskId,
+                    )
+                }
                 .onFailure { e -> _state.update { it.copy(isSubmitting = false, confirm = null, error = PostTaskViewModel.friendly(e)) } }
         }
     }

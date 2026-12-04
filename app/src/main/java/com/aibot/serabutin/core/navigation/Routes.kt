@@ -28,4 +28,5 @@ object Routes {
     const val SAFE_MODE = "safe_mode/{taskId}" // S-11
     const val ADMIN_HOME = "admin"            // S-21, S-22
     const val VERIFICATION = "verification"   // S-20
+    const val NOTIFICATIONS = "notifications"
 }

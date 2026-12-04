@@ -116,8 +116,11 @@ private fun ColumnScope.TaskDetailBody(
         // Tombol bawah tergantung siapa yang membuka
         val app = state.myApplication
         when {
-            state.isMine -> Button(onClick = { onOpenApplicants(task.id) }, modifier = Modifier.fillMaxWidth()) {
+            state.isMine && task.status == TaskStatus.OPEN -> Button(onClick = { onOpenApplicants(task.id) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Lihat pelamar")
+            }
+            state.isMine || (state.me != null && task.workerId == state.me.uid) -> Button(onClick = { onOpenProgress(task.id) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Lihat progres tugas")
             }
             app?.status == ApplicationStatus.ACCEPTED -> Button(onClick = { onOpenProgress(task.id) }, modifier = Modifier.fillMaxWidth()) {
                 Text("🎉 Kamu terpilih! Buka pengerjaan")

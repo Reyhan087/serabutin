@@ -62,6 +62,10 @@ class SubmitProofViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
                 _state.update { it.copy(progress = "Menyimpan...") }
                 AppContainer.taskRepository.submitProof(taskId, u, urls, s.note.trim())
             }.onSuccess {
+                val t = _state.value.task
+                AppContainer.notificationRepository.send(
+                    t?.posterId, u, "Hasil kerja dikirim", "Penggarap mengirim hasil \"${t?.title}\". Tinjau sekarang.", taskId,
+                )
                 _state.update { it.copy(isSubmitting = false, progress = null, done = true) }
             }.onFailure { e ->
                 _state.update { it.copy(isSubmitting = false, progress = null, error = PostTaskViewModel.friendly(e)) }
