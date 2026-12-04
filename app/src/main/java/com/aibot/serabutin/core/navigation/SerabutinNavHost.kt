@@ -1,0 +1,112 @@
+package com.aibot.serabutin.core.navigation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.aibot.serabutin.feature.auth.CompleteProfileScreen
+import com.aibot.serabutin.feature.auth.LoginScreen
+import com.aibot.serabutin.feature.auth.SplashScreen
+import com.aibot.serabutin.feature.auth.StartDestination
+import com.aibot.serabutin.feature.profile.ProfileScreen
+
+/** Navigasi utama: Splash -> Masuk/Daftar -> Lengkapi Profil -> Main (bottom bar). */
+@Composable
+fun SerabutinNavHost(modifier: Modifier = Modifier) {
+    val nav = rememberNavController()
+    NavHost(nav, startDestination = Routes.SPLASH, modifier = modifier) {
+        composable(Routes.SPLASH) {
+            SplashScreen(onDecided = { dest ->
+                val route = when (dest) {
+                    StartDestination.LOGIN -> Routes.LOGIN
+                    StartDestination.COMPLETE_PROFILE -> Routes.COMPLETE_PROFILE
+                    StartDestination.MAIN -> Routes.MAIN
+                }
+                nav.navigate(route) { popUpTo(Routes.SPLASH) { inclusive = true } }
+            })
+        }
+        composable(Routes.LOGIN) {
+            LoginScreen(onLoggedIn = { needsProfile ->
+                nav.navigate(if (needsProfile) Routes.COMPLETE_PROFILE else Routes.MAIN) {
+                    popUpTo(Routes.LOGIN) { inclusive = true }
+                }
+            })
+        }
+        composable(Routes.COMPLETE_PROFILE) {
+            CompleteProfileScreen(onSaved = {
+                nav.navigate(Routes.MAIN) { popUpTo(Routes.COMPLETE_PROFILE) { inclusive = true } }
+            })
+        }
+        composable(Routes.MAIN) {
+            MainScreen(onLoggedOut = {
+                nav.navigate(Routes.LOGIN) { popUpTo(Routes.MAIN) { inclusive = true } }
+            })
+        }
+    }
+}
+
+private data class Tab(val route: String, val label: String, val icon: String)
+
+private val TABS = listOf(
+    Tab(Routes.HOME, "Beranda", "🏠"),
+    Tab(Routes.MY_TASKS, "Tugas Saya", "📋"),
+    Tab(Routes.WALLET, "Dompet", "💰"),
+    Tab(Routes.PROFILE, "Profil", "👤"),
+)
+
+/** Layar utama dengan bottom bar. Isi tab Beranda, Tugas Saya, dan Dompet menyusul. */
+@Composable
+private fun MainScreen(onLoggedOut: () -> Unit) {
+    val tabNav = rememberNavController()
+    Scaffold(bottomBar = { BottomBar(tabNav) }) { padding ->
+        NavHost(tabNav, startDestination = Routes.HOME, modifier = Modifier.padding(padding)) {
+            composable(Routes.HOME) { ComingSoon("Beranda Tugas (S-06)") }
+            composable(Routes.MY_TASKS) { ComingSoon("Tugas Saya (S-09)") }
+            composable(Routes.WALLET) { ComingSoon("Dompet (S-14)") }
+            composable(Routes.PROFILE) { ProfileScreen(onLoggedOut = onLoggedOut) }
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(nav: NavHostController) {
+    val backStack by nav.currentBackStackEntryAsState()
+    val current = backStack?.destination?.route
+    NavigationBar {
+        TABS.forEach { tab ->
+            NavigationBarItem(
+                selected = current == tab.route,
+                onClick = {
+                    nav.navigate(tab.route) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                icon = { Text(tab.icon) },
+                label = { Text(tab.label) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ComingSoon(title: String) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text("$title\nsegera dibuat", style = MaterialTheme.typography.titleMedium)
+    }
+}
