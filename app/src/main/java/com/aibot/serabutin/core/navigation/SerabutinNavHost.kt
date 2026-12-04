@@ -3,6 +3,11 @@ package com.aibot.serabutin.core.navigation
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -187,6 +192,8 @@ private fun MainScreen(
                     onOpenTask = onOpenTask,
                     onOpenNotifications = onOpenNotifications,
                     onOpenWallet = { tabNav.navigateToTab(Routes.WALLET) },
+                    onPostTask = onPostTask,
+                    onOpenProfile = { tabNav.navigateToTab(Routes.PROFILE) },
                 )
             }
             composable(Routes.MY_TASKS) {
@@ -219,7 +226,13 @@ private fun NavHostController.navigateToTab(route: String) = navigate(route) {
 private fun BottomBar(nav: NavHostController, onPostTask: () -> Unit) {
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
-    NavigationBar {
+    val itemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.primary,
+        selectedTextColor = MaterialTheme.colorScheme.primary,
+        indicatorColor = MaterialTheme.colorScheme.surfaceVariant,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
         TABS.forEachIndexed { index, tab ->
             if (index == 2) {
                 // Tombol tengah: Pasang Tugas (layar penuh, bukan tab)
@@ -228,13 +241,15 @@ private fun BottomBar(nav: NavHostController, onPostTask: () -> Unit) {
                     onClick = onPostTask,
                     icon = { Text("➕") },
                     label = { Text("Pasang") },
+                    colors = itemColors,
                 )
             }
             NavigationBarItem(
                 selected = current == tab.route,
                 onClick = { nav.navigateToTab(tab.route) },
                 icon = { Text(tab.icon) },
-                label = { Text(tab.label) },
+                label = { Text(tab.label, fontWeight = if (current == tab.route) FontWeight.Bold else null) },
+                colors = itemColors,
             )
         }
     }

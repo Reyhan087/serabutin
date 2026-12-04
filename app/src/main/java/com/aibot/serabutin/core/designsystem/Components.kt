@@ -145,6 +145,8 @@ fun TaskCard(
     androidx.compose.material3.Card(
         onClick = onClick,
         shape = RoundedCornerShape(18.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color.White),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -191,7 +193,13 @@ fun TaskCard(
 @Composable
 fun TaskCardCompact(task: com.aibot.serabutin.domain.model.Task, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val st = categoryStyle(task.category)
-    androidx.compose.material3.Card(onClick = onClick, shape = RoundedCornerShape(18.dp), modifier = modifier.width(240.dp)) {
+    androidx.compose.material3.Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color.White),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.width(240.dp),
+    ) {
         Column {
             Row(
                 Modifier.fillMaxWidth().background(st.tint.copy(alpha = 0.16f)).padding(12.dp),
