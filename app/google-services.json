@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "925713089129",
+    "project_id": "serabutin-213f3",
+    "storage_bucket": "serabutin-213f3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:925713089129:android:c0bd05deab95fecf4a58f8",
+        "android_client_info": {
+          "package_name": "com.aibot.serabutin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD_i6D15TrSFqYepr6_1tTe7TGfsWrc6aE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
