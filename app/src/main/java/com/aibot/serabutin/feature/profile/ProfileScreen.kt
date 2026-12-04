@@ -1,5 +1,22 @@
 package com.aibot.serabutin.feature.profile
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import com.aibot.serabutin.core.designsystem.Hairline
+import com.aibot.serabutin.core.designsystem.IconWell
+import com.aibot.serabutin.core.designsystem.ListRow
+import com.aibot.serabutin.core.designsystem.PageHeader
+import com.aibot.serabutin.core.designsystem.ScreenPadding
+import com.aibot.serabutin.core.designsystem.SectionHeader
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Handyman
@@ -72,54 +89,100 @@ fun ProfileScreen(
 ) {
     val user by viewModel.user.collectAsState()
     val isAdmin by viewModel.isAdmin.collectAsState()
-    Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("Profil", style = MaterialTheme.typography.headlineSmall)
+    val side = Modifier.padding(horizontal = ScreenPadding)
+    val divider = @Composable { Hairline(Modifier.padding(end = ScreenPadding), inset = ScreenPadding + 50.dp) }
+
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        PageHeader("Profil")
         val u = user
         if (u == null) {
-            CircularProgressIndicator()
+            CircularProgressIndicator(side.padding(vertical = 16.dp))
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Avatar(name = u.displayName, photoUrl = u.photoUrl, size = 72)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(u.displayName, style = MaterialTheme.typography.titleLarge)
+            // ---------- identitas ----------
+            Row(
+                side.padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Avatar(name = u.displayName, photoUrl = u.photoUrl, size = 64)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(u.displayName, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(viewModel.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     LevelBadge(LevelRules.displayLevel(u))
-                    Text(viewModel.email, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Card(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    Stat("${u.tasksCompleted}", "Tugas selesai")
-                    Stat(
-                        if (u.ratingCount == 0L) "-" else "%.1f / 5".format(u.ratingSum.toDouble() / u.ratingCount),
-                        if (u.ratingCount == 0L) "Belum ada rating" else "${u.ratingCount} ulasan",
-                    )
-                }
+
+            // ---------- statistik: satu baris dengan pemisah vertikal ----------
+            Row(
+                side.fillMaxWidth().padding(top = 20.dp).clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant).height(IntrinsicSize.Min).padding(vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Stat("${u.tasksCompleted}", "Tugas selesai", Modifier.weight(1f))
+                VerticalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                Stat(
+                    if (u.ratingCount == 0L) "–" else "%.1f".format(u.ratingSum.toDouble() / u.ratingCount),
+                    if (u.ratingCount == 0L) "Belum ada rating" else "Rating (${u.ratingCount})",
+                    Modifier.weight(1f),
+                )
             }
-            IconText(Icons.Outlined.Place, u.city, iconTint = StatusProblem)
-            if (u.skills.isNotEmpty()) IconText(Icons.Outlined.Handyman, u.skills.joinToString(), iconTint = StatusReview, maxLines = 3)
-            u.businessName?.let { IconText(Icons.Outlined.Storefront, it, iconTint = StatusProgress) }
-            OutlinedButton(onClick = onEditProfile, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Ubah profil") }
-            OutlinedButton(onClick = onOpenVerification, modifier = Modifier.fillMaxWidth()) {
-                Text(if (u.level >= 2) "Status verifikasi" else "Verifikasi akun (naik ke Level 2)")
+
+            // ---------- info ----------
+            SectionHeader("Info", side.padding(top = 24.dp))
+            InfoRow(Icons.Outlined.Place, "Kota", u.city.ifBlank { "–" })
+            divider()
+            InfoRow(Icons.Outlined.Handyman, "Keahlian", if (u.skills.isEmpty()) "–" else u.skills.joinToString())
+            u.businessName?.let {
+                divider()
+                InfoRow(Icons.Outlined.Storefront, "Usaha", it)
+            }
+
+            // ---------- akun ----------
+            SectionHeader("Akun", side.padding(top = 24.dp))
+            ListRow(Icons.Outlined.Edit, "Ubah profil", onClick = onEditProfile)
+            divider()
+            ListRow(
+                Icons.Outlined.VerifiedUser,
+                if (u.level >= 2) "Status verifikasi" else "Verifikasi akun",
+                onClick = onOpenVerification,
+                subtitle = if (u.level >= 2) null else "Naik ke Level 2 untuk tugas tatap muka",
+            )
+            if (isAdmin) {
+                divider()
+                ListRow(Icons.Outlined.AdminPanelSettings, "Panel Admin", onClick = onOpenAdmin)
             }
         }
-        if (isAdmin) {
-            Button(onClick = onOpenAdmin, modifier = Modifier.fillMaxWidth()) { IconLabel(Icons.Outlined.AdminPanelSettings, "Panel Admin") }
-        }
-        OutlinedButton(
+        Hairline(Modifier.padding(horizontal = ScreenPadding).padding(top = 8.dp))
+        ListRow(
+            Icons.AutoMirrored.Outlined.Logout,
+            "Keluar",
             onClick = { viewModel.logout(); onLoggedOut() },
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-        ) { Text("Keluar") }
+            titleColor = MaterialTheme.colorScheme.error,
+            iconTint = MaterialTheme.colorScheme.error,
+            showChevron = false,
+        )
     }
 }
 
 @Composable
-private fun Stat(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text(label, style = MaterialTheme.typography.bodySmall)
+private fun InfoRow(icon: ImageVector, label: String, value: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        IconWell(icon, size = 36.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, style = MaterialTheme.typography.titleLarge)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

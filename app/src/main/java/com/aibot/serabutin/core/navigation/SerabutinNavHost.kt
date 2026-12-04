@@ -12,14 +12,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.automirrored.rounded.Assignment
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.remember
+import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -177,10 +185,10 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
 private data class Tab(val route: String, val label: String, val icon: ImageVector, val iconSelected: ImageVector)
 
 private val TABS = listOf(
-    Tab(Routes.HOME, "Beranda", Icons.Outlined.Home, Icons.Rounded.Home),
-    Tab(Routes.MY_TASKS, "Tugas", Icons.AutoMirrored.Outlined.Assignment, Icons.AutoMirrored.Rounded.Assignment),
-    Tab(Routes.WALLET, "Dompet", Icons.Outlined.AccountBalanceWallet, Icons.Rounded.AccountBalanceWallet),
-    Tab(Routes.PROFILE, "Profil", Icons.Outlined.Person, Icons.Rounded.Person),
+    Tab(Routes.HOME, "Beranda", Icons.Outlined.Home, Icons.Filled.Home),
+    Tab(Routes.MY_TASKS, "Tugas", Icons.AutoMirrored.Outlined.Assignment, Icons.AutoMirrored.Filled.Assignment),
+    Tab(Routes.WALLET, "Dompet", Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet),
+    Tab(Routes.PROFILE, "Profil", Icons.Outlined.Person, Icons.Filled.Person),
 )
 
 private const val KEY_OPEN_TAB = "openTab"
@@ -244,7 +252,10 @@ private fun NavHostController.navigateToTab(route: String) = navigate(route) {
     restoreState = true
 }
 
-/** Bottom bar bersih: latar putih, garis tipis di atas, item terpilih diberi kapsul biru muda. */
+/**
+ * Bottom navigation: putih, garis tipis di atas, lima item sejajar dengan ukuran sama.
+ * Tab aktif = ikon terisi + warna primary; "Pasang" di tengah memakai ikon tambah dalam kotak primary.
+ */
 @Composable
 private fun BottomBar(nav: NavHostController, onPostTask: () -> Unit) {
     val backStack by nav.currentBackStackEntryAsState()
@@ -252,48 +263,45 @@ private fun BottomBar(nav: NavHostController, onPostTask: () -> Unit) {
     Surface(color = Color.White) {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
                 TABS.forEachIndexed { index, tab ->
                     if (index == 2) {
-                        // Tombol tengah: Pasang Tugas (layar penuh, bukan tab)
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                            Surface(
-                                onClick = onPostTask,
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary,
-                                shadowElevation = 3.dp,
-                                modifier = Modifier.size(52.dp),
+                        NavItem(label = "Pasang", onClick = onPostTask, color = MaterialTheme.colorScheme.onSurfaceVariant) {
+                            Box(
+                                Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.primary),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Rounded.Add, contentDescription = "Pasang tugas", tint = Color.White, modifier = Modifier.size(28.dp))
-                                }
+                                Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                             }
                         }
                     }
                     val selected = current == tab.route
                     val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
-                            .clickable { nav.navigateToTab(tab.route) }
-                            .padding(vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
+                    NavItem(label = tab.label, onClick = { nav.navigateToTab(tab.route) }, color = color) {
                         Icon(if (selected) tab.iconSelected else tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
-                        Text(
-                            tab.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = color,
-                            fontWeight = if (selected) FontWeight.SemiBold else null,
-                        )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RowScope.NavItem(label: String, onClick: () -> Unit, color: Color, icon: @Composable () -> Unit) {
+    Column(
+        Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = false, radius = 32.dp),
+                onClick = onClick,
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(Modifier.height(28.dp), contentAlignment = Alignment.Center) { icon() }
+        Spacer(Modifier.height(4.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
     }
 }

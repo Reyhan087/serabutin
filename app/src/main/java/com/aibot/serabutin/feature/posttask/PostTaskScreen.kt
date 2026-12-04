@@ -299,7 +299,7 @@ private fun StepSummary(state: PostTaskUiState, vm: PostTaskViewModel) {
 private fun SummaryRow(label: String, value: String, bold: Boolean = false) {
     Row(Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = if (bold) FontWeight.Bold else null)
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = if (bold) FontWeight.SemiBold else null)
     }
 }
 

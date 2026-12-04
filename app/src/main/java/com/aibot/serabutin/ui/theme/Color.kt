@@ -11,16 +11,18 @@ val Blue60 = Color(0xFF4A7FE0)
 val Blue80 = Color(0xFFAFC6FF)
 val Blue90 = Color(0xFFDCE6FF)
 val Blue95 = Color(0xFFEEF3FF)
-val StatusBarTint = Color(0xFFCEDCFD)  // = Blue80 55% di atas Background, awal gradasi Beranda
 
 val Amber40 = Color(0xFFE08A00)       // aksen kecil (rating, peringkat)
 val Amber90 = Color(0xFFFFE8C2)
 
-val Background = Color(0xFFF5F7FB)    // latar abu sangat muda
+val Background = Color(0xFFFFFFFF)    // latar putih bersih
+val SurfaceMuted = Color(0xFFF4F6F9)  // isian lembut: kolom cari, wadah ikon, kartu di layar detail
+val Hairline = Color(0xFFE9ECF1)      // garis pemisah tipis
 val CardWhite = Color(0xFFFFFFFF)
-val Outline = Color(0xFFE3E8F0)
-val TextMain = Color(0xFF101828)
-val TextSub = Color(0xFF667085)
+val Outline = Color(0xFFDDE2EA)
+val TextMain = Color(0xFF111827)
+val TextSub = Color(0xFF6B7280)
+val TextFaint = Color(0xFF9CA3AF)
 
 // Gelap
 val DarkBg = Color(0xFF0F1420)

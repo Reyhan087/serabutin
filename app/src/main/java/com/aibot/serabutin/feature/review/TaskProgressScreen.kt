@@ -3,9 +3,9 @@ package com.aibot.serabutin.feature.review
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import com.aibot.serabutin.core.designsystem.IconLabel
 import com.aibot.serabutin.core.designsystem.IconText
@@ -203,7 +203,7 @@ private fun Actions(
 
             TaskStatus.COMPLETED -> {
                 IconText(
-                    Icons.Rounded.CheckCircle,
+                    Icons.Outlined.CheckCircle,
                     if (isPoster) "Selesai. Dana sudah diteruskan ke penggarap." else "Selesai. Bayaran sudah masuk ke Dompet.",
                     style = MaterialTheme.typography.titleSmall,
                     iconTint = StatusDone,
@@ -214,7 +214,7 @@ private fun Actions(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         (1..5).forEach { n ->
                             Icon(
-                                if (n <= r.stars) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                if (n <= r.stars) Icons.Filled.Star else Icons.Outlined.StarBorder,
                                 contentDescription = null,
                                 tint = Amber40,
                                 modifier = Modifier.size(22.dp),
@@ -224,7 +224,7 @@ private fun Actions(
                     }
                     if (r.comment.isNotBlank()) Text("\"${r.comment}\"", style = MaterialTheme.typography.bodyMedium)
                 } else if (isPoster) {
-                    Button(onClick = { vm.open(ProgressDialog.RATE) }, modifier = Modifier.fillMaxWidth()) { IconLabel(Icons.Rounded.StarBorder, "Beri rating penggarap") }
+                    Button(onClick = { vm.open(ProgressDialog.RATE) }, modifier = Modifier.fillMaxWidth()) { IconLabel(Icons.Outlined.StarBorder, "Beri rating penggarap") }
                 } else {
                     Text("Belum ada rating dari pemberi tugas.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -277,7 +277,7 @@ private fun ConfirmDialog(d: ProgressDialog, task: Task?, state: TaskProgressUiS
                             (1..5).forEach { n ->
                                 TextButton(onClick = { vm.onStars(n) }) {
                                     Icon(
-                                        if (n <= state.stars) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                        if (n <= state.stars) Icons.Filled.Star else Icons.Outlined.StarBorder,
                                         contentDescription = "$n bintang",
                                         tint = Amber40,
                                         modifier = Modifier.size(32.dp),

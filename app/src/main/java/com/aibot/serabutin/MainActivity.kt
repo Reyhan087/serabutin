@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
-import com.aibot.serabutin.ui.theme.StatusBarTint
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
@@ -36,13 +35,6 @@ class MainActivity : ComponentActivity() {
             SerabutinTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Box(Modifier.fillMaxSize()) {
-                        // Area status bar diberi biru pudar, menyambung gradasi di atas Beranda.
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .windowInsetsTopHeight(WindowInsets.statusBars)
-                                .background(StatusBarTint),
-                        )
                         // Area gesture/navigasi di bawah diberi putih, menyambung bottom bar.
                         Box(
                             Modifier

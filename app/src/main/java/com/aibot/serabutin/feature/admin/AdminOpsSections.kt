@@ -159,7 +159,7 @@ fun WithdrawalsSection(viewModel: AdminWithdrawalsViewModel = viewModel()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(w.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            Text(formatRupiah(w.amount), fontWeight = FontWeight.Bold)
+                            Text(formatRupiah(w.amount), fontWeight = FontWeight.SemiBold)
                         }
                         Text("${w.method} · ${w.accountNumber} a.n. ${w.accountName}", style = MaterialTheme.typography.bodyMedium)
                         Text("Diajukan ${formatDateTime(w.createdAt)}", style = MaterialTheme.typography.bodySmall)
