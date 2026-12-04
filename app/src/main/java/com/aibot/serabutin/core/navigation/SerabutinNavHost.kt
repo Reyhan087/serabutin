@@ -61,7 +61,12 @@ import com.aibot.serabutin.feature.auth.CompleteProfileScreen
 import com.aibot.serabutin.feature.auth.LoginScreen
 import com.aibot.serabutin.feature.auth.SplashScreen
 import com.aibot.serabutin.feature.auth.StartDestination
-import com.aibot.serabutin.feature.mytasks.MyTasksScreen
+import com.aibot.serabutin.feature.mytasks.SEGMENT_BROWSE
+import com.aibot.serabutin.feature.mytasks.SEGMENT_MINE
+import com.aibot.serabutin.feature.mytasks.TasksRequest
+import com.aibot.serabutin.feature.mytasks.TasksScreen
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.aibot.serabutin.feature.notifications.NotificationsScreen
 import com.aibot.serabutin.feature.posttask.ApplicantsScreen
 import com.aibot.serabutin.feature.posttask.PostTaskScreen
@@ -212,8 +217,11 @@ private fun MainScreen(
     onLoggedOut: () -> Unit,
 ) {
     val tabNav = rememberNavController()
+    // Permintaan untuk halaman Tugas (segmen + kategori dari Beranda); dikosongkan setelah ditangani.
+    var tasksRequest by remember { mutableStateOf<TasksRequest?>(null) }
     LaunchedEffect(openTab) {
         if (openTab != null) {
+            if (openTab == Routes.MY_TASKS) tasksRequest = TasksRequest(segment = SEGMENT_MINE)
             tabNav.navigateToTab(openTab)
             onTabOpened()
         }
@@ -227,11 +235,18 @@ private fun MainScreen(
                     onOpenWallet = { tabNav.navigateToTab(Routes.WALLET) },
                     onPostTask = onPostTask,
                     onOpenProfile = { tabNav.navigateToTab(Routes.PROFILE) },
+                    onOpenCategory = { c ->
+                        tasksRequest = TasksRequest(segment = SEGMENT_BROWSE, category = c, openFilter = true)
+                        tabNav.navigateToTab(Routes.MY_TASKS)
+                    },
                 )
             }
             composable(Routes.MY_TASKS) {
-                MyTasksScreen(
+                TasksScreen(
+                    request = tasksRequest,
+                    onRequestHandled = { tasksRequest = null },
                     onPostTask = onPostTask,
+                    onOpenTask = onOpenTask,
                     onOpenApplicants = onOpenApplicants,
                     onOpenProgress = onOpenProgress,
                 )
