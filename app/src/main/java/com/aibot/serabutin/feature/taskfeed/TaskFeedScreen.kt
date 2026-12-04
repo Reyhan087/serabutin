@@ -87,6 +87,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aibot.serabutin.core.designsystem.Hairline
+import com.aibot.serabutin.core.designsystem.SearchBar
 import com.aibot.serabutin.core.designsystem.IconWell
 import com.aibot.serabutin.core.designsystem.ListRow
 import com.aibot.serabutin.core.designsystem.ScreenPadding
@@ -116,6 +117,7 @@ fun TaskFeedScreen(
     onOpenWallet: () -> Unit,
     onPostTask: () -> Unit,
     onOpenProfile: () -> Unit,
+    onOpenCategory: (String) -> Unit,
     viewModel: TaskFeedViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -125,8 +127,6 @@ fun TaskFeedScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var openGuide by remember { mutableStateOf<Guide?>(null) }
-    var showFilter by remember { mutableStateOf(false) }
-    val activeFilters = (if (f.category != null) 1 else 0) + (if (f.type != null) 1 else 0)
 
     UseBackdrop(BackdropStyle.Home)
 
@@ -167,12 +167,7 @@ fun TaskFeedScreen(
                     .background(bg)
                     .padding(horizontal = ScreenPadding, vertical = 8.dp),
             ) {
-                SearchField(
-                    query = f.query,
-                    onQuery = viewModel::setQuery,
-                    activeFilters = activeFilters,
-                    onOpenFilter = { showFilter = true },
-                )
+                SearchBar(f.query, viewModel::setQuery)
             }
         }
 
@@ -203,11 +198,10 @@ fun TaskFeedScreen(
                 "Kategori",
                 side.padding(top = 24.dp),
                 accent = true,
-                action = if (f.category != null) "Reset" else null,
-                onAction = { f.category?.let(viewModel::toggleCategory) },
             )
         }
-        item { CategoryGrid(viewModel.config.categories, f.category, viewModel::toggleCategory, side.padding(top = 4.dp)) }
+        // Kategori = pintu masuk ke halaman Tugas (filter dibuka dengan kategori ini terpilih).
+        item { CategoryGrid(viewModel.config.categories, null, onOpenCategory, side.padding(top = 4.dp)) }
 
         // ---------- peluang buat kamu ----------
         if (!state.isFiltering) {
@@ -296,16 +290,6 @@ fun TaskFeedScreen(
     }
 
     openGuide?.let { g -> GuideDialog(g, onDismiss = { openGuide = null }) }
-
-    if (showFilter) {
-        FilterSheet(
-            categories = viewModel.config.categories,
-            category = f.category,
-            type = f.type,
-            onApply = { c, t -> viewModel.applyFilter(c, t); showFilter = false },
-            onDismiss = { showFilter = false },
-        )
-    }
 }
 
 // ================================================================ bagian atas
@@ -346,64 +330,6 @@ private fun TopBar(name: String, photoUrl: String?, onOpenProfile: () -> Unit, o
 }
 
 /** Kolom cari 44dp berisi abu lembut; ikon filter ada di dalam kolom, bukan tombol terpisah. */
-/** Kolom cari pill; tombol filter di dalamnya membuka bottom sheet Filter dan menampilkan jumlah filter aktif. */
-@Composable
-private fun SearchField(
-    query: String,
-    onQuery: (String) -> Unit,
-    activeFilters: Int,
-    onOpenFilter: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .shadow(2.dp, CircleShape, ambientColor = Sky200, spotColor = Sky200)
-            .clip(CircleShape)
-            .background(Color.White)
-            .border(1.dp, Sky100, CircleShape)
-            .padding(start = 18.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Outlined.Search, contentDescription = null, tint = muted, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (query.isEmpty()) {
-                Text("Cari tugas, kategori, atau lokasi", style = MaterialTheme.typography.bodyMedium, color = muted, maxLines = 1)
-            }
-            BasicTextField(
-                value = query,
-                onValueChange = onQuery,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (query.isNotEmpty()) {
-            IconButton(onClick = { onQuery("") }, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Outlined.Close, contentDescription = "Hapus", tint = muted, modifier = Modifier.size(18.dp))
-            }
-        }
-        IconButton(onClick = onOpenFilter, modifier = Modifier.size(44.dp)) {
-            BadgedBox(
-                badge = {
-                    if (activeFilters > 0) Badge(containerColor = MaterialTheme.colorScheme.primary) { Text("$activeFilters") }
-                },
-            ) {
-                Icon(
-                    Icons.Outlined.Tune,
-                    contentDescription = "Filter",
-                    tint = if (activeFilters > 0) MaterialTheme.colorScheme.primary else muted,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-    }
-}
-
 /** Saldo menyatu dengan layout: satu baris, tanpa kartu besar. */
 @Composable
 private fun BalanceStrip(available: Long?, held: Long, onOpenWallet: () -> Unit, modifier: Modifier = Modifier) {

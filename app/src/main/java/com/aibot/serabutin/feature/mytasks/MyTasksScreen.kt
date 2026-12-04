@@ -58,9 +58,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Isi segmen "Tugas saya": tugas yang saya pasang dan yang saya kerjakan. */
 @Composable
-fun MyTasksScreen(
-    onPostTask: () -> Unit,
+fun MyTasksContent(
     onOpenApplicants: (String) -> Unit,
     onOpenProgress: (String) -> Unit,
     viewModel: MyTasksViewModel = viewModel(),
@@ -69,12 +69,7 @@ fun MyTasksScreen(
     var confirmCancel by remember { mutableStateOf<Task?>(null) }
     val side = Modifier.padding(horizontal = ScreenPadding)
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item {
-            PageHeader("Tugas") {
-                TextButton(onClick = onPostTask) { IconLabel(Icons.Outlined.Add, "Pasang tugas") }
-            }
-        }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
 
         (state.message ?: state.error)?.let { msg ->
             item {
@@ -94,12 +89,12 @@ fun MyTasksScreen(
             }
         }
 
-        item { SectionHeader("Yang saya pasang", side.padding(top = 8.dp)) }
+        item { SectionHeader("Yang saya pasang", side) }
         val posted = state.posted
         when {
             posted == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
             posted.isEmpty() -> item {
-                EmptyText("Belum ada tugas. Tekan Pasang untuk membuat tugas pertamamu.", side)
+                EmptyText("Belum ada tugas. Tekan tombol + di bawah untuk membuat tugas pertamamu.", side)
             }
             else -> {
                 item { Hairline(side) }
