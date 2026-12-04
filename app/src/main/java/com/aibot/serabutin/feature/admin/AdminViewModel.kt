@@ -53,7 +53,7 @@ class AdminViewModel : ViewModel() {
 
     fun approve() = decide {
         repo.approve(it.uid)
-        notify(it.uid, "✅ Akun terverifikasi", "Selamat, akunmu sekarang Level 2 dan bisa mengambil tugas tatap muka.")
+        notify(it.uid, "Akun terverifikasi", "Selamat, akunmu sekarang Level 2 dan bisa mengambil tugas tatap muka.")
         "${it.displayName} disetujui, sekarang Level 2"
     }
 

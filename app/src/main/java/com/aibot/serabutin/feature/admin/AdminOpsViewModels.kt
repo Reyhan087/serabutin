@@ -71,8 +71,8 @@ class AdminDisputesViewModel : ViewModel() {
                 .onSuccess {
                     val me = AppContainer.authRepository.currentUid
                     val body = "Sengketa \"${task.title}\" diputus: penggarap ${s.workerPct}%, pemberi tugas ${100 - s.workerPct}%."
-                    AppContainer.notificationRepository.send(task.posterId, me, "⚖️ Sengketa diputus", body, task.id)
-                    AppContainer.notificationRepository.send(task.workerId, me, "⚖️ Sengketa diputus", body, task.id)
+                    AppContainer.notificationRepository.send(task.posterId, me, "Sengketa diputus", body, task.id)
+                    AppContainer.notificationRepository.send(task.workerId, me, "Sengketa diputus", body, task.id)
                     detailJobs.forEach { it.cancel() }
                     _state.update { it.copy(isSubmitting = false, selected = null, message = "Sengketa \"${task.title}\" diputus") }
                 }

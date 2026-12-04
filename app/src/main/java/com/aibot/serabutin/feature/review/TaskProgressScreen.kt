@@ -1,6 +1,20 @@
 package com.aibot.serabutin.feature.review
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Gavel
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material3.Icon
+import com.aibot.serabutin.core.designsystem.IconLabel
+import com.aibot.serabutin.core.designsystem.IconText
+import com.aibot.serabutin.ui.theme.Amber40
+import com.aibot.serabutin.ui.theme.StatusDone
+import com.aibot.serabutin.ui.theme.StatusProblem
+import com.aibot.serabutin.ui.theme.StatusProgress
 import androidx.compose.foundation.layout.Arrangement
+import com.aibot.serabutin.core.designsystem.BackButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,7 +63,7 @@ fun TaskProgressScreen(
     val task = state.task
 
     Column(Modifier.fillMaxSize().padding(24.dp)) {
-        TextButton(onClick = onBack) { Text("← Kembali") }
+        BackButton(onClick = onBack)
         if (task == null) {
             CircularProgressIndicator()
         } else {
@@ -97,9 +111,12 @@ private fun Header(task: Task, state: TaskProgressUiState, isPoster: Boolean) {
         Text("Revisi terpakai: ${task.revisionCount}", style = MaterialTheme.typography.bodySmall)
         if (task.type == TaskType.ONSITE) {
             val c = state.safeSession?.checkIn
-            Text(
-                if (c != null) "🛡 Penggarap sudah check-in di lokasi ${formatDateTime(c.at)}" else "🛡 Penggarap belum check-in di lokasi",
+            IconText(
+                Icons.Outlined.Shield,
+                if (c != null) "Penggarap sudah check-in di lokasi ${formatDateTime(c.at)}" else "Penggarap belum check-in di lokasi",
                 style = MaterialTheme.typography.bodyMedium,
+                iconTint = if (c != null) StatusDone else StatusProgress,
+                maxLines = 2,
             )
         }
         if (task.status == TaskStatus.REVISION && !task.revisionNote.isNullOrBlank()) {
@@ -140,7 +157,7 @@ private fun Actions(
             TaskStatus.IN_PROGRESS, TaskStatus.REVISION ->
                 if (isPoster) Text("Menunggu penggarap mengirim hasil.", style = MaterialTheme.typography.bodyMedium)
                 else if (task.type == TaskType.ONSITE) Button(onClick = { onOpenSafeMode(task.id) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("🛡 Buka Mode Aman")
+                    IconLabel(Icons.Outlined.Shield, "Buka Mode Aman")
                 }
                 else Button(onClick = { onSubmitProof(task.id) }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (task.status == TaskStatus.REVISION) "Kirim hasil revisi" else "Kirim hasil kerja")
@@ -165,31 +182,49 @@ private fun Actions(
                 if (canClaim) Button(onClick = { vm.open(ProgressDialog.CLAIM) }, modifier = Modifier.fillMaxWidth()) { Text("Klaim pembayaran") }
             }
 
-            TaskStatus.DISPUTED -> Text(
-                "⚖️ Sedang disengketakan. Admin akan meninjau bukti, catatan revisi, dan log Mode Aman. Dana tetap ditahan.",
+            TaskStatus.DISPUTED -> IconText(
+                Icons.Outlined.Gavel,
+                "Sedang disengketakan. Admin akan meninjau bukti, catatan revisi, dan log Mode Aman. Dana tetap ditahan.",
                 style = MaterialTheme.typography.bodyMedium,
+                iconTint = StatusProblem,
+                maxLines = 4,
             )
 
             TaskStatus.RESOLVED -> {
                 val d = state.dispute
-                Text(
-                    "⚖️ Diputus Admin: penggarap ${d?.workerPct ?: "-"}%, pemberi tugas ${d?.posterPct ?: "-"}%.",
+                IconText(
+                    Icons.Outlined.Gavel,
+                    "Diputus Admin: penggarap ${d?.workerPct ?: "-"}%, pemberi tugas ${d?.posterPct ?: "-"}%.",
                     style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
                 )
                 d?.decisionNote?.let { Text("Catatan Admin: $it", style = MaterialTheme.typography.bodySmall) }
             }
 
             TaskStatus.COMPLETED -> {
-                Text(
-                    if (isPoster) "✅ Selesai. Dana sudah diteruskan ke penggarap." else "✅ Selesai. Bayaran sudah masuk ke Dompet.",
+                IconText(
+                    Icons.Rounded.CheckCircle,
+                    if (isPoster) "Selesai. Dana sudah diteruskan ke penggarap." else "Selesai. Bayaran sudah masuk ke Dompet.",
                     style = MaterialTheme.typography.titleSmall,
+                    iconTint = StatusDone,
+                    maxLines = 2,
                 )
                 val r = state.review
                 if (r != null) {
-                    Text("${"★".repeat(r.stars)}${"☆".repeat(5 - r.stars)}  dari ${r.posterName}", style = MaterialTheme.typography.titleMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        (1..5).forEach { n ->
+                            Icon(
+                                if (n <= r.stars) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                contentDescription = null,
+                                tint = Amber40,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                        Text("  dari ${r.posterName}", style = MaterialTheme.typography.titleSmall)
+                    }
                     if (r.comment.isNotBlank()) Text("\"${r.comment}\"", style = MaterialTheme.typography.bodyMedium)
                 } else if (isPoster) {
-                    Button(onClick = { vm.open(ProgressDialog.RATE) }, modifier = Modifier.fillMaxWidth()) { Text("⭐ Beri rating penggarap") }
+                    Button(onClick = { vm.open(ProgressDialog.RATE) }, modifier = Modifier.fillMaxWidth()) { IconLabel(Icons.Rounded.StarBorder, "Beri rating penggarap") }
                 } else {
                     Text("Belum ada rating dari pemberi tugas.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -241,7 +276,12 @@ private fun ConfirmDialog(d: ProgressDialog, task: Task?, state: TaskProgressUiS
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             (1..5).forEach { n ->
                                 TextButton(onClick = { vm.onStars(n) }) {
-                                    Text(if (n <= state.stars) "★" else "☆", style = MaterialTheme.typography.headlineMedium)
+                                    Icon(
+                                        if (n <= state.stars) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                        contentDescription = "$n bintang",
+                                        tint = Amber40,
+                                        modifier = Modifier.size(32.dp),
+                                    )
                                 }
                             }
                         }

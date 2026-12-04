@@ -1,5 +1,8 @@
 package com.aibot.serabutin.feature.posttask
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MyLocation
+import com.aibot.serabutin.core.designsystem.IconLabel
 import android.Manifest
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -196,7 +199,7 @@ private fun StepTypeLocation(state: PostTaskUiState, vm: PostTaskViewModel) {
             },
             enabled = !state.isLocating,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(if (state.isLocating) "Mencari lokasi..." else "📍 Pakai lokasi saya sekarang") }
+        ) { IconLabel(Icons.Outlined.MyLocation, if (state.isLocating) "Mencari lokasi..." else "Pakai lokasi saya sekarang") }
         state.location?.let {
             Text(
                 "Titik lokasi: %.5f, %.5f".format(it.lat, it.lng),

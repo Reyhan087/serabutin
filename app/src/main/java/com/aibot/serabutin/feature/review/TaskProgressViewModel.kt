@@ -74,11 +74,11 @@ class TaskProgressViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         val t = _state.value.task ?: return
         val other = if (myUid == t.posterId) t.workerId else t.posterId
         val (title, body) = when (d) {
-            ProgressDialog.APPROVE -> "💰 Dana cair" to "Hasil \"${t.title}\" disetujui. Bayaran sudah masuk Dompet."
+            ProgressDialog.APPROVE -> "Dana cair" to "Hasil \"${t.title}\" disetujui. Bayaran sudah masuk Dompet."
             ProgressDialog.CLAIM -> "Pembayaran diklaim" to "Penggarap mengklaim pembayaran \"${t.title}\" setelah batas waktu tinjau."
             ProgressDialog.REVISION -> "Minta revisi" to "Pemberi tugas minta revisi untuk \"${t.title}\"."
-            ProgressDialog.DISPUTE -> "⚖️ Sengketa diajukan" to "Tugas \"${t.title}\" disengketakan. Admin akan memutus."
-            ProgressDialog.RATE -> "⭐ Rating baru" to "Kamu mendapat ${_state.value.stars} bintang untuk \"${t.title}\"."
+            ProgressDialog.DISPUTE -> "Sengketa diajukan" to "Tugas \"${t.title}\" disengketakan. Admin akan memutus."
+            ProgressDialog.RATE -> "Rating baru" to "Kamu mendapat ${_state.value.stars} bintang untuk \"${t.title}\"."
         }
         AppContainer.notificationRepository.send(other, myUid, title, body, t.id)
     }

@@ -1,6 +1,18 @@
 package com.aibot.serabutin.feature.taskfeed
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.rounded.Celebration
+import com.aibot.serabutin.core.designsystem.IconLabel
+import com.aibot.serabutin.core.designsystem.IconText
+import com.aibot.serabutin.ui.theme.StatusDone
+import com.aibot.serabutin.ui.theme.StatusProblem
+import com.aibot.serabutin.ui.theme.StatusProgress
 import androidx.compose.foundation.layout.Arrangement
+import com.aibot.serabutin.core.designsystem.BackButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -48,7 +60,7 @@ fun TaskDetailScreen(
 
     Column(Modifier.fillMaxSize().padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("← Kembali") }
+            BackButton(onClick = onBack)
         }
         val task = state.task
         if (state.loading) CircularProgressIndicator()
@@ -92,17 +104,17 @@ private fun ColumnScope.TaskDetailBody(
                             "setelah biaya layanan ${task.feePercent}%.",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    Text("✅ Dana sudah ditahan di Serabut.in (escrow)", style = MaterialTheme.typography.bodySmall)
+                    IconText(Icons.Outlined.Shield, "Dana sudah ditahan di Serabut.in (escrow)", style = MaterialTheme.typography.bodySmall, iconTint = StatusDone, iconSize = 16)
                 }
             }
 
             Text("Deskripsi", style = MaterialTheme.typography.titleSmall)
             Text(task.description, style = MaterialTheme.typography.bodyMedium)
             HorizontalDivider()
-            Text("🗓 Mulai ${formatDateTime(task.startAt)}", style = MaterialTheme.typography.bodyMedium)
-            Text("⏱ Perkiraan ${formatDuration(task.durationMin)}", style = MaterialTheme.typography.bodyMedium)
+            IconText(Icons.Outlined.CalendarMonth, "Mulai ${formatDateTime(task.startAt)}")
+            IconText(Icons.Outlined.Timer, "Perkiraan ${formatDuration(task.durationMin)}", iconTint = StatusProgress)
             if (task.type == TaskType.ONSITE) {
-                Text("📍 ${task.address.orEmpty()}", style = MaterialTheme.typography.bodyMedium)
+                IconText(Icons.Outlined.Place, task.address.orEmpty(), iconTint = StatusProblem, maxLines = 2)
                 Text(
                     "Tugas tatap muka memakai Mode Aman: check-in di lokasi, timer, dan tombol kontak darurat.",
                     style = MaterialTheme.typography.bodySmall,
@@ -123,12 +135,12 @@ private fun ColumnScope.TaskDetailBody(
                 Text("Lihat progres tugas")
             }
             app?.status == ApplicationStatus.ACCEPTED -> Button(onClick = { onOpenProgress(task.id) }, modifier = Modifier.fillMaxWidth()) {
-                Text("🎉 Kamu terpilih! Buka pengerjaan")
+                IconLabel(Icons.Rounded.Celebration, "Kamu terpilih! Buka pengerjaan")
             }
             app != null -> Text(
                 when (app.status) {
                     ApplicationStatus.PENDING -> "Lamaran terkirim. Tunggu pemberi tugas memilih."
-                    ApplicationStatus.ACCEPTED -> "🎉 Kamu terpilih! Lihat di Tugas Saya."
+                    ApplicationStatus.ACCEPTED -> "Kamu terpilih! Lihat di Tugas Saya."
                     ApplicationStatus.WITHDRAWN -> "Lamaran ditarik."
                 },
                 style = MaterialTheme.typography.titleSmall,

@@ -1,6 +1,10 @@
 package com.aibot.serabutin.feature.notifications
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
+import com.aibot.serabutin.core.designsystem.BackButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,7 +66,7 @@ fun NotificationBell(onClick: () -> Unit, viewModel: NotificationsViewModel = vi
     val unread = items.orEmpty().count { !it.read }
     IconButton(onClick = onClick) {
         BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 9) "9+" else "$unread") } }) {
-            Text("🔔", style = MaterialTheme.typography.titleLarge)
+            Icon(Icons.Outlined.Notifications, contentDescription = "Notifikasi", tint = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
@@ -73,7 +77,7 @@ fun NotificationsScreen(onBack: () -> Unit, onOpenTask: (String) -> Unit, viewMo
     LazyColumn(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) { Text("← Kembali") }
+                BackButton(onClick = onBack)
                 Text("Notifikasi", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 TextButton(onClick = viewModel::markAllRead) { Text("Tandai dibaca") }
             }

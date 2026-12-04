@@ -1,6 +1,11 @@
 package com.aibot.serabutin.feature.proof
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import com.aibot.serabutin.core.designsystem.IconLabel
 import androidx.activity.compose.rememberLauncherForActivityResult
+import com.aibot.serabutin.core.designsystem.BackButton
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +46,7 @@ fun SubmitProofScreen(onBack: () -> Unit, onDone: () -> Unit, viewModel: SubmitP
     ) { uris -> viewModel.addPhotos(uris) }
 
     Column(Modifier.fillMaxSize().padding(24.dp)) {
-        TextButton(onClick = onBack, enabled = !state.isSubmitting) { Text("← Kembali") }
+        BackButton(onClick = onBack, enabled = !state.isSubmitting)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -78,7 +83,7 @@ fun SubmitProofScreen(onBack: () -> Unit, onDone: () -> Unit, viewModel: SubmitP
                     onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     enabled = !state.isSubmitting,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("📷 Pilih foto dari galeri") }
+                ) { IconLabel(Icons.Outlined.PhotoLibrary, "Pilih foto dari galeri") }
             }
 
             OutlinedTextField(
