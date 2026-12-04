@@ -56,6 +56,15 @@ class UserRepository(private val db: FirebaseFirestore) {
         )
     }
 
+    /** Penggarap dengan tugas selesai terbanyak (untuk "Penggarap teraktif" di Beranda). */
+    suspend fun topWorkers(limit: Long = 5): List<User> =
+        db.collection("users")
+            .orderBy("tasksCompleted", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(limit)
+            .get().await()
+            .documents.mapNotNull { it.toUser() }
+            .filter { it.tasksCompleted > 0 }
+
     /** Ubah profil publik. Hanya field ini yang boleh diubah sendiri (dicek Security Rules). */
     suspend fun updateProfile(uid: String, displayName: String, city: String, skills: List<String>, businessName: String?, photoUrl: String?) {
         db.collection("users").document(uid).update(

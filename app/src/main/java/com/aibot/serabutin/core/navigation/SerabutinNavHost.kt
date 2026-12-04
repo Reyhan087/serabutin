@@ -182,7 +182,13 @@ private fun MainScreen(
     }
     Scaffold(bottomBar = { BottomBar(tabNav, onPostTask) }) { padding ->
         NavHost(tabNav, startDestination = Routes.HOME, modifier = Modifier.padding(padding)) {
-            composable(Routes.HOME) { TaskFeedScreen(onOpenTask = onOpenTask, onOpenNotifications = onOpenNotifications) }
+            composable(Routes.HOME) {
+                TaskFeedScreen(
+                    onOpenTask = onOpenTask,
+                    onOpenNotifications = onOpenNotifications,
+                    onOpenWallet = { tabNav.navigateToTab(Routes.WALLET) },
+                )
+            }
             composable(Routes.MY_TASKS) {
                 MyTasksScreen(
                     onPostTask = onPostTask,
