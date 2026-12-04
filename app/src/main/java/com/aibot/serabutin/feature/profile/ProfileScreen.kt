@@ -1,5 +1,15 @@
 package com.aibot.serabutin.feature.profile
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.Handyman
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Storefront
+import com.aibot.serabutin.core.designsystem.IconLabel
+import com.aibot.serabutin.core.designsystem.IconText
+import com.aibot.serabutin.ui.theme.StatusProblem
+import com.aibot.serabutin.ui.theme.StatusProgress
+import com.aibot.serabutin.ui.theme.StatusReview
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -83,21 +93,21 @@ fun ProfileScreen(
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                     Stat("${u.tasksCompleted}", "Tugas selesai")
                     Stat(
-                        if (u.ratingCount == 0L) "-" else "⭐ %.1f".format(u.ratingSum.toDouble() / u.ratingCount),
+                        if (u.ratingCount == 0L) "-" else "%.1f / 5".format(u.ratingSum.toDouble() / u.ratingCount),
                         if (u.ratingCount == 0L) "Belum ada rating" else "${u.ratingCount} ulasan",
                     )
                 }
             }
-            Text("📍 ${u.city}")
-            if (u.skills.isNotEmpty()) Text("🛠 ${u.skills.joinToString()}")
-            u.businessName?.let { Text("🏪 $it") }
+            IconText(Icons.Outlined.Place, u.city, iconTint = StatusProblem)
+            if (u.skills.isNotEmpty()) IconText(Icons.Outlined.Handyman, u.skills.joinToString(), iconTint = StatusReview, maxLines = 3)
+            u.businessName?.let { IconText(Icons.Outlined.Storefront, it, iconTint = StatusProgress) }
             OutlinedButton(onClick = onEditProfile, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Ubah profil") }
             OutlinedButton(onClick = onOpenVerification, modifier = Modifier.fillMaxWidth()) {
                 Text(if (u.level >= 2) "Status verifikasi" else "Verifikasi akun (naik ke Level 2)")
             }
         }
         if (isAdmin) {
-            Button(onClick = onOpenAdmin, modifier = Modifier.fillMaxWidth()) { Text("🛡 Panel Admin") }
+            Button(onClick = onOpenAdmin, modifier = Modifier.fillMaxWidth()) { IconLabel(Icons.Outlined.AdminPanelSettings, "Panel Admin") }
         }
         OutlinedButton(
             onClick = { viewModel.logout(); onLoggedOut() },

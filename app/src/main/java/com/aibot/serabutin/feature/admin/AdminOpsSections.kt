@@ -1,6 +1,7 @@
 package com.aibot.serabutin.feature.admin
 
 import androidx.activity.compose.BackHandler
+import com.aibot.serabutin.core.designsystem.BackButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +36,7 @@ import com.aibot.serabutin.core.util.formatRupiah
 import com.aibot.serabutin.data.repository.SplitResult
 import com.aibot.serabutin.domain.model.TaskType
 
-private val EVENT_LABEL = mapOf("CHECKIN" to "Check-in", "EMERGENCY_TAP" to "🚨 Tombol darurat", "PROOF_SENT" to "Bukti dikirim")
+private val EVENT_LABEL = mapOf("CHECKIN" to "Check-in", "EMERGENCY_TAP" to "Tombol darurat", "PROOF_SENT" to "Bukti dikirim")
 
 @Composable
 fun DisputesSection(viewModel: AdminDisputesViewModel = viewModel()) {
@@ -67,7 +68,7 @@ fun DisputesSection(viewModel: AdminDisputesViewModel = viewModel()) {
 
     val task = state.task
     LazyColumn(Modifier.fillMaxSize().padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { TextButton(onClick = viewModel::close, enabled = !state.isSubmitting) { Text("← Antrian sengketa") } }
+        item { BackButton(onClick = viewModel::close, label = "Antrian sengketa", enabled = !state.isSubmitting) }
         item { Text(selected.taskTitle, style = MaterialTheme.typography.headlineSmall) }
         item { Text("Alasan dari ${selected.openedByName}: \"${selected.reason}\"", style = MaterialTheme.typography.bodyMedium) }
         if (task == null) {

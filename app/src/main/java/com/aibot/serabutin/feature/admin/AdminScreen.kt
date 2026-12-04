@@ -1,6 +1,7 @@
 package com.aibot.serabutin.feature.admin
 
 import androidx.activity.compose.BackHandler
+import com.aibot.serabutin.core.designsystem.BackButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +45,7 @@ fun AdminScreen(onBack: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(AdminTab.VERIFICATION) }
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 16.dp)) {
-            TextButton(onClick = onBack) { Text("← Kembali") }
+            BackButton(onClick = onBack)
             Text("Panel Admin", style = MaterialTheme.typography.titleLarge)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -124,7 +125,7 @@ private fun QueueList(state: AdminUiState, vm: AdminViewModel) {
 private fun ReviewDetail(state: AdminUiState, vm: AdminViewModel) {
     val v = state.selected ?: return
     Column(Modifier.fillMaxSize().padding(vertical = 16.dp)) {
-        TextButton(onClick = vm::close, enabled = !state.isSubmitting) { Text("← Antrian") }
+        BackButton(onClick = vm::close, label = "Antrian", enabled = !state.isSubmitting)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(v.displayName, style = MaterialTheme.typography.headlineSmall)
             Text("${v.city} · diajukan ${formatDateTime(v.submittedAt)}", style = MaterialTheme.typography.bodySmall)

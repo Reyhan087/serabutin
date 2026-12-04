@@ -16,6 +16,11 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import com.aibot.serabutin.ui.theme.StatusBarTint
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import com.aibot.serabutin.core.navigation.SerabutinNavHost
 import com.aibot.serabutin.ui.theme.SerabutinTheme
 
@@ -38,7 +43,16 @@ class MainActivity : ComponentActivity() {
                                 .windowInsetsTopHeight(WindowInsets.statusBars)
                                 .background(StatusBarTint),
                         )
-                        SerabutinNavHost(modifier = Modifier.padding(innerPadding))
+                        // Area gesture/navigasi di bawah diberi putih, menyambung bottom bar.
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .windowInsetsBottomHeight(WindowInsets.navigationBars)
+                                .background(Color.White),
+                        )
+                        // consumeWindowInsets supaya Scaffold di dalam tidak menambah jarak dua kali.
+                        SerabutinNavHost(modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding))
                     }
                 }
             }

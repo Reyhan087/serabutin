@@ -1,6 +1,13 @@
 package com.aibot.serabutin.feature.verification
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.HourglassTop
+import androidx.compose.material.icons.rounded.Verified
+import com.aibot.serabutin.core.designsystem.IconText
+import com.aibot.serabutin.ui.theme.StatusDone
+import com.aibot.serabutin.ui.theme.StatusProgress
 import android.net.Uri
+import com.aibot.serabutin.core.designsystem.BackButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,7 +47,7 @@ fun VerificationScreen(onBack: () -> Unit, viewModel: VerificationViewModel = vi
     val imageOnly = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
 
     Column(Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onBack) { Text("← Kembali") }
+        BackButton(onClick = onBack)
         Text("Verifikasi Akun", style = MaterialTheme.typography.headlineSmall)
 
         val me = state.me
@@ -63,10 +70,13 @@ fun VerificationScreen(onBack: () -> Unit, viewModel: VerificationViewModel = vi
         }
 
         when {
-            me.level >= 2 -> Text("✅ Akunmu sudah terverifikasi (Level 2).", style = MaterialTheme.typography.titleSmall)
-            v?.status == VerificationStatus.PENDING -> Text(
-                "⏳ Pengajuanmu sedang ditinjau Admin. Biasanya kurang dari 1×24 jam.",
+            me.level >= 2 -> IconText(Icons.Rounded.Verified, "Akunmu sudah terverifikasi (Level 2).", style = MaterialTheme.typography.titleSmall, iconTint = StatusDone)
+            v?.status == VerificationStatus.PENDING -> IconText(
+                Icons.Outlined.HourglassTop,
+                "Pengajuanmu sedang ditinjau Admin.",
                 style = MaterialTheme.typography.titleSmall,
+                iconTint = StatusProgress,
+                maxLines = 2,
             )
             else -> {
                 if (v != null && v.status == VerificationStatus.REJECTED) {

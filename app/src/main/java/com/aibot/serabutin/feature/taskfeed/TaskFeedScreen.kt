@@ -20,7 +20,30 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Handyman
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.WorkOutline
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.text.style.TextAlign
+import com.aibot.serabutin.core.designsystem.IconText
+import com.aibot.serabutin.ui.theme.Blue30
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -98,7 +121,7 @@ fun TaskFeedScreen(
                         Avatar(name = state.me?.displayName ?: "", photoUrl = state.me?.photoUrl, size = 48)
                     }
                     Column(Modifier.weight(1f)) {
-                        Text("Halo 👋", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Halo,", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
                             state.me?.displayName ?: "",
                             style = MaterialTheme.typography.titleLarge,
@@ -121,17 +144,13 @@ fun TaskFeedScreen(
                     filterActive = state.isFiltering,
                     onReset = viewModel::clearFilter,
                 )
-
-                Text(
-                    "🛡  Bayaran ditahan aman sampai pekerjaan disetujui.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium,
-                )
             }
         }
 
-        // ---------- kategori bulat ----------
+        // ---------- banner pasang tugas ----------
+        if (!state.isFiltering) item { PostTaskBanner(onPostTask, side) }
+
+        // ---------- kategori (grid 4 kolom) ----------
         item {
             SectionTitle(
                 "Kategori",
@@ -140,23 +159,10 @@ fun TaskFeedScreen(
                 side,
             )
         }
-        item {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                item { CategoryCircle("🗂️", "Semua", f.category == null) { if (f.category != null) viewModel.toggleCategory(f.category) } }
-                items(viewModel.config.categories, key = { it }) { c ->
-                    CategoryCircle(categoryStyle(c).icon, categoryShortName(c), f.category == c) { viewModel.toggleCategory(c) }
-                }
-            }
-        }
+        item { CategoryGrid(viewModel.config.categories, f.category, viewModel::toggleCategory, side) }
 
-        // ---------- banner pasang tugas + dompet ----------
-        if (!state.isFiltering) {
-            item { PostTaskBanner(onPostTask, side) }
-            item { WalletSummary(state.wallet?.available, state.wallet?.held, onOpenWallet, side) }
-        }
+        // ---------- dompet ----------
+        if (!state.isFiltering) item { WalletSummary(state.wallet?.available, state.wallet?.held, onOpenWallet, side) }
 
         // ---------- toggle jenis ----------
         item {
@@ -182,10 +188,14 @@ fun TaskFeedScreen(
             }
             if (state.me?.skills.isNullOrEmpty()) {
                 item {
-                    Text(
-                        "💡 Isi keahlian dan kotamu di Profil supaya rekomendasi makin pas.",
+                    IconText(
+                        Icons.Outlined.Lightbulb,
+                        "Isi keahlian dan kotamu di Profil supaya rekomendasi makin pas.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        iconTint = Amber40,
+                        iconSize = 16,
+                        maxLines = 2,
                         modifier = side,
                     )
                 }
@@ -201,7 +211,7 @@ fun TaskFeedScreen(
             tasks.isEmpty() -> item {
                 Text(
                     if (state.isFiltering) "Tidak ada tugas yang cocok. Coba kata lain atau reset filter."
-                    else "Belum ada tugas terbuka. Cek lagi nanti, atau pasang tugasmu sendiri lewat tombol ➕.",
+                    else "Belum ada tugas terbuka. Cek lagi nanti, atau pasang tugasmu sendiri lewat tombol + di bawah.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = side,
@@ -239,9 +249,9 @@ private fun SearchRow(
             value = query,
             onValueChange = onQuery,
             placeholder = { Text("Cari tugas, kategori, lokasi") },
-            leadingIcon = { Text("🔍") },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
             trailingIcon = {
-                if (query.isNotEmpty()) TextButton(onClick = { onQuery("") }) { Text("✕") }
+                if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Rounded.Close, contentDescription = "Hapus") }
             },
             singleLine = true,
             shape = RoundedCornerShape(16.dp),
@@ -262,7 +272,7 @@ private fun SearchRow(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     BadgedBox(badge = { if (filterActive) Badge(containerColor = Amber40) }) {
-                        Text("☰", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                        Icon(Icons.Rounded.Tune, contentDescription = "Filter", tint = Color.White)
                     }
                 }
             }
@@ -276,8 +286,8 @@ private fun SearchRow(
                 categories.forEach { c ->
                     DropdownMenuItem(
                         text = { Text(c, fontWeight = if (c == selectedCategory) FontWeight.Bold else null) },
-                        leadingIcon = { Text(categoryStyle(c).icon) },
-                        trailingIcon = { if (c == selectedCategory) Text("✓", color = MaterialTheme.colorScheme.primary) },
+                        leadingIcon = { Icon(categoryStyle(c).icon, contentDescription = null, tint = categoryStyle(c).tint) },
+                        trailingIcon = { if (c == selectedCategory) Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                         onClick = { onPickCategory(c); menu = false },
                     )
                 }
@@ -292,29 +302,44 @@ private fun SearchRow(
     }
 }
 
+/** Grid kategori 4 kolom: kotak putih membulat, ikon garis berwarna, label di bawah. */
 @Composable
-private fun CategoryCircle(icon: String, label: String, selected: Boolean, onClick: () -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(68.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 4.dp),
-    ) {
-        Surface(
-            shape = CircleShape,
-            color = if (selected) MaterialTheme.colorScheme.primary else Color.White,
-            border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.size(56.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) { Text(icon, style = MaterialTheme.typography.titleLarge) }
+private fun CategoryGrid(categories: List<String>, selected: String?, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        categories.chunked(4).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { c ->
+                    val st = categoryStyle(c)
+                    val isSel = selected == c
+                    Surface(
+                        onClick = { onPick(c) },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isSel) st.tint.copy(alpha = 0.10f) else Color.White,
+                        border = BorderStroke(1.dp, if (isSel) st.tint else MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.weight(1f).height(92.dp),
+                    ) {
+                        Column(
+                            Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(st.icon, contentDescription = null, tint = st.tint, modifier = Modifier.size(28.dp))
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                categoryShortName(c),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isSel) st.tint else MaterialTheme.colorScheme.onSurface,
+                                fontWeight = if (isSel) FontWeight.SemiBold else null,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            fontWeight = if (selected) FontWeight.Bold else null,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -324,27 +349,46 @@ private fun PostTaskBanner(onPostTask: () -> Unit, modifier: Modifier = Modifier
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(Blue40, Blue60)))
-            .padding(20.dp),
+            .background(Brush.linearGradient(listOf(Blue30, Blue40, Blue60))),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Butuh bantuan cepat?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
-                Text(
-                    "Pasang tugas, pilih penggarap, bayar setelah beres.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.85f),
-                )
-                Spacer(Modifier.height(4.dp))
-                Button(
-                    onClick = onPostTask,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Blue40),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
-                ) { Text("➕  Pasang tugas", fontWeight = FontWeight.Bold) }
+        // ikon besar transparan di kanan sebagai ilustrasi
+        Icon(
+            Icons.Outlined.Handyman,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.14f),
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(130.dp),
+        )
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Butuh bantuan?", style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.9f))
+            Text("Pasang tugas, beres cepat.", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+            Spacer(Modifier.height(2.dp))
+            BannerPoint(Icons.Outlined.Shield, "Dana ditahan aman sampai pekerjaan disetujui")
+            BannerPoint(Icons.Outlined.StarOutline, "Pilih penggarap dari rating dan level")
+            Spacer(Modifier.height(6.dp))
+            Button(
+                onClick = onPostTask,
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Blue40),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Pasang tugas")
             }
-            Text("🧰", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(start = 8.dp))
         }
     }
+}
+
+@Composable
+private fun BannerPoint(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
+    IconText(
+        icon,
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = Color.White.copy(alpha = 0.9f),
+        iconTint = Color.White,
+        iconSize = 16,
+        maxLines = 2,
+    )
 }
 
 @Composable
@@ -404,7 +448,9 @@ private fun WalletSummary(available: Long?, held: Long?, onOpenWallet: () -> Uni
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.size(44.dp)) {
-                Box(contentAlignment = Alignment.Center) { Text("👛", style = MaterialTheme.typography.titleLarge) }
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }
             }
             Column(Modifier.weight(1f)) {
                 Text("Saldo tersedia", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -453,11 +499,21 @@ private fun TopWorkers(users: List<User>, modifier: Modifier = Modifier) {
                     }
                     Avatar(name = u.displayName, photoUrl = u.photoUrl, size = 40)
                     Column(Modifier.weight(1f)) {
-                        Text(u.displayName + if (u.level >= 2) " ✓" else "", style = MaterialTheme.typography.titleSmall)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(u.displayName, style = MaterialTheme.typography.titleSmall)
+                            if (u.level >= 2) {
+                                Icon(Icons.Rounded.Verified, contentDescription = "Terverifikasi", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp).size(14.dp))
+                            }
+                        }
                         Text("${u.tasksCompleted} tugas selesai", style = MaterialTheme.typography.bodySmall)
                     }
                     if (u.ratingCount > 0) {
-                        Text("⭐ %.1f".format(u.ratingSum.toDouble() / u.ratingCount), color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+                        IconText(
+                            Icons.Rounded.Star,
+                            "%.1f".format(u.ratingSum.toDouble() / u.ratingCount),
+                            iconTint = Amber40,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
                 }
             }
@@ -474,7 +530,7 @@ private fun EmptyChanceCard(onOpenProfile: () -> Unit, modifier: Modifier = Modi
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("🔎", style = MaterialTheme.typography.headlineMedium)
+            Icon(Icons.Outlined.SearchOff, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
             Column(Modifier.weight(1f)) {
                 Text("Belum ada peluang baru", style = MaterialTheme.typography.titleSmall)
                 Text(
@@ -488,11 +544,11 @@ private fun EmptyChanceCard(onOpenProfile: () -> Unit, modifier: Modifier = Modi
     }
 }
 
-private data class Guide(val icon: String, val title: String, val subtitle: String, val tint: Color, val steps: List<String>)
+private data class Guide(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val subtitle: String, val tint: Color, val steps: List<String>)
 
 private val GUIDES = listOf(
     Guide(
-        "🙋", "Cara dapat tugas", "Buat penggarap", Color(0xFF1652C4),
+        Icons.Outlined.WorkOutline, "Cara dapat tugas", "Buat penggarap", Color(0xFF1652C4),
         listOf(
             "Cari tugas di Beranda, pakai kolom cari atau kategori.",
             "Buka tugasnya, baca detail dan bayaranmu (sudah dipotong biaya 5%).",
@@ -503,10 +559,10 @@ private val GUIDES = listOf(
         ),
     ),
     Guide(
-        "📝", "Cara pasang tugas", "Buat pemberi tugas", Color(0xFF7C3AED),
+        Icons.Outlined.EditNote, "Cara pasang tugas", "Buat pemberi tugas", Color(0xFF7C3AED),
         listOf(
             "Top-up saldo dulu di tab Dompet.",
-            "Tekan tombol ➕ Pasang, isi judul, kategori, jenis, dan bayaran.",
+            "Tekan tombol + di tengah bawah, isi judul, kategori, jenis, dan bayaran.",
             "Saat dipublikasikan, bayaran ditahan aman oleh Serabut.in.",
             "Lihat pelamar, cek profil dan ratingnya, lalu pilih satu.",
             "Cek bukti kerja. Setujui, atau minta revisi kalau belum pas.",
@@ -514,7 +570,7 @@ private val GUIDES = listOf(
         ),
     ),
     Guide(
-        "🛡️", "Bayaran aman", "Cara kerja dana ditahan", Color(0xFF16A34A),
+        Icons.Outlined.Shield, "Bayaran aman", "Cara kerja dana ditahan", Color(0xFF16A34A),
         listOf(
             "Uang pemberi tugas ditahan saat tugas dipublikasikan, bukan langsung ke penggarap.",
             "Penggarap bisa kerja tenang karena uangnya sudah pasti ada.",
@@ -524,7 +580,7 @@ private val GUIDES = listOf(
         ),
     ),
     Guide(
-        "📍", "Mode Aman", "Untuk tugas tatap muka", Color(0xFFE08A00),
+        Icons.Outlined.LocationOn, "Mode Aman", "Untuk tugas tatap muka", Color(0xFFE08A00),
         listOf(
             "Untuk tugas tatap muka, buka Mode Aman sebelum berangkat.",
             "Check-in saat sudah sampai di lokasi (harus dekat titik tugas).",
@@ -534,11 +590,11 @@ private val GUIDES = listOf(
         ),
     ),
     Guide(
-        "✅", "Naik level", "Verifikasi identitas", Color(0xFF0E7490),
+        Icons.Outlined.VerifiedUser, "Naik level", "Verifikasi identitas", Color(0xFF0E7490),
         listOf(
             "Semua akun mulai dari Level 1 dan hanya bisa tugas Online.",
             "Buka Profil, lalu Verifikasi, dan unggah foto KTP serta selfie.",
-            "Setelah admin menyetujui, akunmu naik ke Level 2 dan dapat tanda ✓.",
+            "Setelah admin menyetujui, akunmu naik ke Level 2 dan dapat tanda terverifikasi.",
             "Level 2 bisa memasang dan melamar tugas tatap muka.",
             "Level 3 otomatis setelah 5 tugas selesai dengan rating minimal 4,5.",
         ),
@@ -559,7 +615,7 @@ private fun GuideRow() {
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(shape = CircleShape, color = g.tint.copy(alpha = 0.12f), modifier = Modifier.size(44.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Text(g.icon, style = MaterialTheme.typography.titleLarge) }
+                        Box(contentAlignment = Alignment.Center) { Icon(g.icon, contentDescription = null, tint = g.tint) }
                     }
                     Text(g.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
@@ -569,7 +625,7 @@ private fun GuideRow() {
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text("Baca  ›", style = MaterialTheme.typography.labelMedium, color = g.tint, fontWeight = FontWeight.SemiBold)
+                    Text("Baca selengkapnya", style = MaterialTheme.typography.labelMedium, color = g.tint, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -579,7 +635,7 @@ private fun GuideRow() {
         AlertDialog(
             onDismissRequest = { open = null },
             confirmButton = { TextButton(onClick = { open = null }) { Text("Mengerti") } },
-            icon = { Text(g.icon, style = MaterialTheme.typography.headlineMedium) },
+            icon = { Icon(g.icon, contentDescription = null, tint = g.tint, modifier = Modifier.size(32.dp)) },
             title = { Text(g.title) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

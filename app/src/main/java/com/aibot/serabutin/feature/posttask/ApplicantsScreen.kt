@@ -1,6 +1,13 @@
 package com.aibot.serabutin.feature.posttask
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Star
+import com.aibot.serabutin.core.designsystem.IconText
+import com.aibot.serabutin.ui.theme.Amber40
+import com.aibot.serabutin.ui.theme.StatusDone
 import androidx.compose.foundation.layout.Arrangement
+import com.aibot.serabutin.core.designsystem.BackButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,7 +47,7 @@ fun ApplicantsScreen(onBack: () -> Unit, viewModel: ApplicantsViewModel = viewMo
         Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { TextButton(onClick = onBack) { Text("← Kembali") } }
+        item { BackButton(onClick = onBack) }
         item { Text("Pelamar", style = MaterialTheme.typography.headlineSmall) }
         if (task != null) item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -94,11 +101,17 @@ private fun ApplicantCard(app: TaskApplication, canChoose: Boolean, onChoose: ()
                 Text(app.workerName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 LevelBadge(app.workerLevel)
             }
-            val rating = if (app.workerRating > 0) "⭐ %.1f".format(app.workerRating) else "Belum ada rating"
-            Text("$rating · ${app.workerTasksCompleted} tugas selesai", style = MaterialTheme.typography.bodySmall)
+            val rating = if (app.workerRating > 0) "%.1f".format(app.workerRating) else "Belum ada rating"
+            IconText(
+                Icons.Rounded.Star,
+                "$rating · ${app.workerTasksCompleted} tugas selesai",
+                style = MaterialTheme.typography.bodySmall,
+                iconTint = Amber40,
+                iconSize = 14,
+            )
             Text("\"${app.note}\"", style = MaterialTheme.typography.bodyMedium)
             when {
-                app.status == ApplicationStatus.ACCEPTED -> Text("✅ Terpilih", color = MaterialTheme.colorScheme.primary)
+                app.status == ApplicationStatus.ACCEPTED -> IconText(Icons.Rounded.CheckCircle, "Terpilih", color = StatusDone, iconTint = StatusDone, fontWeight = FontWeight.SemiBold)
                 canChoose -> Button(onClick = onChoose, modifier = Modifier.padding(top = 4.dp)) { Text("Pilih jadi penggarap") }
             }
         }

@@ -33,6 +33,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.rounded.Verified
 import com.aibot.serabutin.domain.model.TaskStatus
 
 // Komponen bersama. Tema (warna, tipografi) tetap di ui/theme bawaan template.
@@ -107,7 +115,7 @@ fun CategoryTile(category: String, modifier: Modifier = Modifier, size: Int = 76
     val st = categoryStyle(category)
     Surface(shape = RoundedCornerShape(14.dp), color = st.tint.copy(alpha = 0.16f), modifier = modifier.size(size.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(st.icon, style = if (size >= 70) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge)
+            androidx.compose.material3.Icon(st.icon, contentDescription = null, tint = st.tint, modifier = Modifier.size(if (size >= 70) 30.dp else 24.dp))
             if (showLabel) {
                 Text(
                     categoryShortName(category),
@@ -123,15 +131,44 @@ fun CategoryTile(category: String, modifier: Modifier = Modifier, size: Int = 76
 }
 
 @Composable
-private fun MetaLine(icon: String, text: String, modifier: Modifier = Modifier) {
-    Text(
-        "$icon  $text",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier,
-    )
+private fun MetaLine(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
+    IconText(icon, text, modifier = modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, iconSize = 14)
+}
+
+/** Ikon kecil berwarna + teks dalam satu baris (pengganti emoji di depan teks). */
+@Composable
+fun IconText(
+    icon: ImageVector,
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+    color: Color = Color.Unspecified,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    iconSize: Int = 18,
+    fontWeight: FontWeight? = null,
+    maxLines: Int = 1,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        androidx.compose.material3.Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(iconSize.dp))
+        Text(text, style = style, color = color, fontWeight = fontWeight, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Isi tombol: ikon kecil + teks. Dipakai di dalam Button { ... }. */
+@Composable
+fun IconLabel(icon: ImageVector, text: String) {
+    androidx.compose.material3.Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+    androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+    Text(text)
+}
+
+/** Tombol kembali bergaya iOS: panah + "Kembali". */
+@Composable
+fun BackButton(onClick: () -> Unit, label: String = "Kembali", enabled: Boolean = true) {
+    androidx.compose.material3.TextButton(onClick = onClick, enabled = enabled, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) {
+        androidx.compose.material3.Icon(Icons.Rounded.ChevronLeft, contentDescription = null, modifier = Modifier.size(26.dp))
+        Text(label)
+    }
 }
 
 /** Kartu tugas untuk daftar (Beranda "Baru diposting", Tugas Saya). */
@@ -170,16 +207,19 @@ fun TaskCard(
                     if (showStatus) StatusChip(task.status)
                 }
                 Row {
-                    MetaLine("📍", if (task.type == TaskType.ONLINE) "Remote" else task.address.orEmpty(), Modifier.weight(1f))
-                    MetaLine("🕒", timeAgo(task.createdAt))
+                    MetaLine(Icons.Outlined.Place, if (task.type == TaskType.ONLINE) "Remote" else task.address.orEmpty(), Modifier.weight(1f))
+                    MetaLine(Icons.Outlined.Schedule, timeAgo(task.createdAt))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    MetaLine("👤", task.posterName, Modifier.weight(1f, fill = false))
+                    MetaLine(Icons.Outlined.Person, task.posterName, Modifier.weight(1f, fill = false))
                     if (task.posterLevel >= 2) {
-                        Text(
-                            "  ✓ Terverifikasi",
+                        IconText(
+                            Icons.Rounded.Verified,
+                            "Terverifikasi",
+                            modifier = Modifier.padding(start = 8.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
+                            iconSize = 14,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -206,7 +246,7 @@ fun TaskCardCompact(task: com.aibot.serabutin.domain.model.Task, onClick: () -> 
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(st.icon)
+                androidx.compose.material3.Icon(st.icon, contentDescription = null, tint = st.tint, modifier = Modifier.size(18.dp))
                 Text(categoryShortName(task.category), style = MaterialTheme.typography.labelLarge, color = st.tint, modifier = Modifier.weight(1f))
                 Text(if (task.type == TaskType.ONLINE) "Online" else "Tatap muka", style = MaterialTheme.typography.labelSmall)
             }
@@ -225,9 +265,9 @@ fun TaskCardCompact(task: com.aibot.serabutin.domain.model.Task, onClick: () -> 
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
                 )
-                MetaLine("📍", if (task.type == TaskType.ONLINE) "Remote" else task.address.orEmpty())
-                MetaLine("🕒", timeAgo(task.createdAt))
-                MetaLine("👤", task.posterName + if (task.posterLevel >= 2) " ✓" else "")
+                MetaLine(Icons.Outlined.Place, if (task.type == TaskType.ONLINE) "Remote" else task.address.orEmpty())
+                MetaLine(Icons.Outlined.Schedule, timeAgo(task.createdAt))
+                MetaLine(Icons.Outlined.Person, task.posterName)
             }
         }
     }

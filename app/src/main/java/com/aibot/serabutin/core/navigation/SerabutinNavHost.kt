@@ -1,9 +1,31 @@
 package com.aibot.serabutin.core.navigation
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.automirrored.rounded.Assignment
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -152,13 +174,13 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
     }
 }
 
-private data class Tab(val route: String, val label: String, val icon: String)
+private data class Tab(val route: String, val label: String, val icon: ImageVector, val iconSelected: ImageVector)
 
 private val TABS = listOf(
-    Tab(Routes.HOME, "Beranda", "🏠"),
-    Tab(Routes.MY_TASKS, "Tugas Saya", "📋"),
-    Tab(Routes.WALLET, "Dompet", "💰"),
-    Tab(Routes.PROFILE, "Profil", "👤"),
+    Tab(Routes.HOME, "Beranda", Icons.Outlined.Home, Icons.Rounded.Home),
+    Tab(Routes.MY_TASKS, "Tugas", Icons.AutoMirrored.Outlined.Assignment, Icons.AutoMirrored.Rounded.Assignment),
+    Tab(Routes.WALLET, "Dompet", Icons.Outlined.AccountBalanceWallet, Icons.Rounded.AccountBalanceWallet),
+    Tab(Routes.PROFILE, "Profil", Icons.Outlined.Person, Icons.Rounded.Person),
 )
 
 private const val KEY_OPEN_TAB = "openTab"
@@ -222,35 +244,56 @@ private fun NavHostController.navigateToTab(route: String) = navigate(route) {
     restoreState = true
 }
 
+/** Bottom bar bersih: latar putih, garis tipis di atas, item terpilih diberi kapsul biru muda. */
 @Composable
 private fun BottomBar(nav: NavHostController, onPostTask: () -> Unit) {
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
-    val itemColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = MaterialTheme.colorScheme.primary,
-        selectedTextColor = MaterialTheme.colorScheme.primary,
-        indicatorColor = MaterialTheme.colorScheme.surfaceVariant,
-        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
-        TABS.forEachIndexed { index, tab ->
-            if (index == 2) {
-                // Tombol tengah: Pasang Tugas (layar penuh, bukan tab)
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onPostTask,
-                    icon = { Text("➕") },
-                    label = { Text("Pasang") },
-                    colors = itemColors,
-                )
+    Surface(color = Color.White) {
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TABS.forEachIndexed { index, tab ->
+                    if (index == 2) {
+                        // Tombol tengah: Pasang Tugas (layar penuh, bukan tab)
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            Surface(
+                                onClick = onPostTask,
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primary,
+                                shadowElevation = 3.dp,
+                                modifier = Modifier.size(52.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.Add, contentDescription = "Pasang tugas", tint = Color.White, modifier = Modifier.size(28.dp))
+                                }
+                            }
+                        }
+                    }
+                    val selected = current == tab.route
+                    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+                            .clickable { nav.navigateToTab(tab.route) }
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(if (selected) tab.iconSelected else tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+                        Text(
+                            tab.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = color,
+                            fontWeight = if (selected) FontWeight.SemiBold else null,
+                        )
+                    }
+                }
             }
-            NavigationBarItem(
-                selected = current == tab.route,
-                onClick = { nav.navigateToTab(tab.route) },
-                icon = { Text(tab.icon) },
-                label = { Text(tab.label, fontWeight = if (current == tab.route) FontWeight.Bold else null) },
-                colors = itemColors,
-            )
         }
     }
 }

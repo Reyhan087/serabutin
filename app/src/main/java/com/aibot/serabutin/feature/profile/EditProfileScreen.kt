@@ -1,6 +1,7 @@
 package com.aibot.serabutin.feature.profile
 
 import android.net.Uri
+import com.aibot.serabutin.core.designsystem.BackButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -107,7 +108,7 @@ fun EditProfileScreen(onBack: () -> Unit, viewModel: EditProfileViewModel = view
         Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextButton(onClick = onBack) { Text("← Kembali") }
+        BackButton(onClick = onBack)
         Text("Ubah Profil", style = MaterialTheme.typography.headlineSmall)
         if (!state.loaded) {
             CircularProgressIndicator()
