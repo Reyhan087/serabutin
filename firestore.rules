@@ -67,7 +67,8 @@ service cloud.firestore {
       allow read: if uid() == walletId || isAdmin();
       allow create: if uid() == walletId
         && request.resource.data.available == 0 && request.resource.data.held == 0;
-      allow update: if isAdmin() || okTopUp(walletId) || okTaskWallet(walletId) || okRelease(walletId);
+      allow update: if isAdmin() || okTopUp(walletId) || okTaskWallet(walletId) || okRelease(walletId)
+        || okWithdraw(walletId);
     }
 
     // Top-up simulasi: hanya dompet sendiri, hanya available yang naik (maks. Rp1.000.000),
@@ -103,6 +104,17 @@ service cloud.firestore {
               && dH == -t1.pay && dA == t1.pay));
     }
 
+    // Tarik saldo: hanya available sendiri yang turun, bersama withdrawals/{lastTxId} yang nominalnya sama
+    function okWithdraw(w) {
+      let after = request.resource.data;
+      let amount = resource.data.available - after.available;
+      return signedIn() && w == uid()
+        && after.diff(resource.data).affectedKeys().hasOnly(['available', 'lastOp', 'lastTxId', 'updatedAt'])
+        && after.lastOp == 'WITHDRAW'
+        && amount > 0 && after.available >= 0
+        && getAfter(/databases/$(db)/documents/withdrawals/$(after.lastTxId)).data.amount == amount;
+    }
+
     // Dana cair: tiga dompet berubah dalam satu transaksi
     //   pemberi tugas: held - pay;  penggarap: available + (pay - fee);  platform: available + fee
     function okRelease(w) {
@@ -122,7 +134,7 @@ service cloud.firestore {
     match /transactions/{txId} {
       allow read: if signedIn() && (resource.data.uid == uid() || isAdmin());
       // Setiap transaksi harus ditunjuk oleh dompet pemiliknya (lastTxId) di request yang sama
-      allow create: if signedIn() && okTx(txId, request.resource.data);
+      allow create: if signedIn() && (isAdmin() || okTx(txId, request.resource.data));
     }
 
     function okTx(txId, d) {
@@ -130,6 +142,8 @@ service cloud.firestore {
       return d.amount is int && w.lastTxId == txId && w.lastOp == d.type
         && (
           (d.uid == uid() && d.type == 'TOPUP')
+       || (d.uid == uid() && d.type == 'WITHDRAW'
+            && getAfter(/databases/$(db)/documents/withdrawals/$(txId)).data.amount == d.amount)
        || (d.uid == uid() && d.type in ['HOLD', 'REFUND']
             && d.taskId == w.lastTaskId && d.amount == taskAfter(d.taskId).pay)
        || (d.type == 'RELEASE' && releasing(d.taskId) && d.uid == taskNow(d.taskId).workerId
@@ -246,7 +260,37 @@ service cloud.firestore {
      || ((poster || (worker && request.time >= a.submittedAt + duration.value(cfg().autoApproveHours, 'h')))
           && a.status == 'SUBMITTED' && b.status == 'COMPLETED'
           && changed.hasOnly(['status', 'updatedAt'])
-          && walletAfter(a.workerId).available == walletNow(a.workerId).available + a.pay - a.feeAmount);
+          && walletAfter(a.workerId).available == walletNow(a.workerId).available + a.pay - a.feeAmount)
+        // sengketa: salah satu pihak, saat ditinjau/revisi, wajib bersama dokumen disputes/{taskId}
+     || ((poster || worker) && a.status in ['SUBMITTED', 'REVISION'] && b.status == 'DISPUTED'
+          && changed.hasOnly(['status', 'updatedAt'])
+          && existsAfter(/databases/$(db)/documents/disputes/$(taskId)));
+    }
+
+    // Penarikan saldo: id = id transaksi WITHDRAW-nya. Diproses Admin.
+    match /withdrawals/{wid} {
+      allow read: if signedIn() && (resource.data.uid == uid() || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.uid == uid()
+        && request.resource.data.status == 'REQUESTED'
+        && request.resource.data.amount is int
+        && request.resource.data.amount >= 10000
+        && walletAfter(uid()).lastTxId == wid
+        && walletAfter(uid()).lastOp == 'WITHDRAW';
+      allow update: if isAdmin();
+    }
+
+    // Sengketa: id = id tugas. Dibuka pemberi tugas/penggarap bersamaan dengan tugas -> DISPUTED.
+    match /disputes/{taskId} {
+      allow get: if signedIn()
+        && (uid() in [taskNow(taskId).posterId, taskNow(taskId).workerId] || isAdmin());
+      allow list: if isAdmin();   // antrian sengketa
+      allow create: if signedIn()
+        && uid() in [taskNow(taskId).posterId, taskNow(taskId).workerId]
+        && request.resource.data.openedBy == uid()
+        && request.resource.data.resolved == false
+        && taskAfter(taskId).status == 'DISPUTED';
+      allow update: if isAdmin();
     }
 
     // Mode Aman: jejak check-in dan tombol darurat untuk tugas tatap muka.

@@ -5,6 +5,7 @@ import com.aibot.serabutin.data.remote.CloudinaryUploader
 import com.aibot.serabutin.data.repository.AdminRepository
 import com.aibot.serabutin.data.repository.ApplicationRepository
 import com.aibot.serabutin.data.repository.AuthRepository
+import com.aibot.serabutin.data.repository.DisputeRepository
 import com.aibot.serabutin.data.repository.SafeSessionRepository
 import com.aibot.serabutin.data.repository.TaskRepository
 import com.aibot.serabutin.data.repository.UserRepository
@@ -33,4 +34,5 @@ object AppContainer {
     val verificationRepository by lazy { VerificationRepository(Firebase.firestore, cloudinaryUploader) }
     val adminRepository by lazy { AdminRepository(Firebase.firestore) }
     val safeSessionRepository by lazy { SafeSessionRepository(Firebase.firestore) }
+    val disputeRepository by lazy { DisputeRepository(Firebase.firestore) }
 }

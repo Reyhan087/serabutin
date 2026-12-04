@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.aibot.serabutin.core.config.AppConfig
 import com.aibot.serabutin.data.repository.SafeSession
 import com.aibot.serabutin.di.AppContainer
+import com.aibot.serabutin.domain.model.Dispute
 import com.aibot.serabutin.domain.model.Proof
 import com.aibot.serabutin.domain.model.Task
 import com.aibot.serabutin.domain.model.User
@@ -15,13 +16,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class ProgressDialog { APPROVE, REVISION, CLAIM }
+enum class ProgressDialog { APPROVE, REVISION, CLAIM, DISPUTE }
 
 data class TaskProgressUiState(
     val task: Task? = null,
     val worker: User? = null,
     val proofs: List<Proof> = emptyList(),
     val safeSession: SafeSession? = null,
+    val dispute: Dispute? = null,
     val dialog: ProgressDialog? = null,
     val revisionNote: String = "",
     val isSubmitting: Boolean = false,
@@ -54,6 +56,9 @@ class TaskProgressViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
             repo.observeProofs(taskId).collect { p -> _state.update { it.copy(proofs = p) } }
         }
         viewModelScope.launch {
+            AppContainer.disputeRepository.observe(taskId).collect { d -> _state.update { it.copy(dispute = d) } }
+        }
+        viewModelScope.launch {
             AppContainer.safeSessionRepository.observe(taskId).collect { s -> _state.update { it.copy(safeSession = s) } }
         }
     }
@@ -66,8 +71,8 @@ class TaskProgressViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
     fun confirm() {
         val s = _state.value
         val d = s.dialog ?: return
-        if (d == ProgressDialog.REVISION && s.revisionNote.trim().length < 10) {
-            _state.update { it.copy(error = "Jelaskan apa yang perlu diperbaiki (minimal 10 huruf)") }
+        if ((d == ProgressDialog.REVISION || d == ProgressDialog.DISPUTE) && s.revisionNote.trim().length < 10) {
+            _state.update { it.copy(error = "Jelaskan alasannya (minimal 10 huruf)") }
             return
         }
         _state.update { it.copy(isSubmitting = true, error = null) }
@@ -76,12 +81,18 @@ class TaskProgressViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
                 when (d) {
                     ProgressDialog.APPROVE, ProgressDialog.CLAIM -> repo.release(taskId)
                     ProgressDialog.REVISION -> repo.requestRevision(taskId, s.revisionNote.trim())
+                    ProgressDialog.DISPUTE -> {
+                        val u = myUid ?: error("Belum masuk")
+                        val name = AppContainer.userRepository.getUser(u)?.displayName.orEmpty()
+                        AppContainer.disputeRepository.open(taskId, u, name, s.revisionNote.trim())
+                    }
                 }
             }.onSuccess {
                 val msg = when (d) {
                     ProgressDialog.APPROVE -> "Hasil disetujui, dana sudah diteruskan ke penggarap"
                     ProgressDialog.CLAIM -> "Pembayaran diklaim, dana masuk ke Dompet"
                     ProgressDialog.REVISION -> "Permintaan revisi terkirim"
+                    ProgressDialog.DISPUTE -> "Sengketa diajukan. Dana tetap ditahan sampai Admin memutus."
                 }
                 _state.update { it.copy(isSubmitting = false, dialog = null, message = msg) }
             }.onFailure { e ->

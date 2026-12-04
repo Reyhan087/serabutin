@@ -27,10 +27,52 @@ class WalletViewModel : ViewModel() {
                     .collect { w -> _state.update { it.copy(wallet = w) } }
             }
             viewModelScope.launch {
+                repo.observeMyWithdrawals(uid)
+                    .catch { }
+                    .collect { list -> _state.update { it.copy(withdrawals = list) } }
+            }
+            viewModelScope.launch {
                 repo.observeTransactions(uid)
                     .catch { e -> _state.update { it.copy(error = "Gagal memuat riwayat: ${e.message}") } }
                     .collect { list -> _state.update { it.copy(transactions = list) } }
             }
+        }
+    }
+
+    // ---------- tarik saldo ----------
+    fun openWithdraw() = _state.update {
+        it.copy(showWithdraw = true, wdAmount = "", wdMethod = "", wdAccountNumber = "", wdAccountName = "", error = null)
+    }
+    fun closeWithdraw() = _state.update { it.copy(showWithdraw = false) }
+    fun onWdAmount(v: String) = _state.update { it.copy(wdAmount = v.filter(Char::isDigit).take(8), error = null) }
+    fun onWdMethod(v: String) = _state.update { it.copy(wdMethod = v, error = null) }
+    fun onWdAccountNumber(v: String) = _state.update { it.copy(wdAccountNumber = v.filter(Char::isDigit).take(20), error = null) }
+    fun onWdAccountName(v: String) = _state.update { it.copy(wdAccountName = v.take(60), error = null) }
+
+    fun submitWithdraw() {
+        val s = _state.value
+        val amount = s.wdAmount.toLongOrNull() ?: 0L
+        val available = s.wallet?.available ?: 0L
+        val error = when {
+            amount < WalletRepository.MIN_WITHDRAW -> "Minimal tarik ${formatRupiah(WalletRepository.MIN_WITHDRAW)}"
+            amount > available -> "Saldo tersedia hanya ${formatRupiah(available)}"
+            s.wdMethod.isBlank() -> "Pilih bank atau e-wallet tujuan"
+            s.wdAccountNumber.length < 8 -> "Nomor rekening / HP tujuan belum benar"
+            s.wdAccountName.trim().length < 3 -> "Isi nama pemilik rekening"
+            else -> null
+        }
+        if (error != null) { _state.update { it.copy(error = error) }; return }
+        val u = uid ?: return
+        _state.update { it.copy(isSubmitting = true, error = null) }
+        viewModelScope.launch {
+            val name = runCatching { AppContainer.userRepository.getUser(u)?.displayName }.getOrNull().orEmpty()
+            runCatching { repo.requestWithdraw(u, name, amount, s.wdMethod, s.wdAccountNumber, s.wdAccountName.trim()) }
+                .onSuccess {
+                    _state.update {
+                        it.copy(isSubmitting = false, showWithdraw = false, message = "Penarikan ${formatRupiah(amount)} diajukan, menunggu diproses Admin")
+                    }
+                }
+                .onFailure { e -> _state.update { it.copy(isSubmitting = false, error = "Gagal: ${e.message}") } }
         }
     }
 
@@ -72,5 +114,6 @@ class WalletViewModel : ViewModel() {
     companion object {
         const val MIN_TOPUP = 10_000L
         val PRESETS = listOf(50_000L, 100_000L, 250_000L, 500_000L, 1_000_000L)
+        val WITHDRAW_METHODS = listOf("BCA", "BRI", "BNI", "Mandiri", "GoPay", "OVO", "DANA")
     }
 }

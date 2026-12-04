@@ -111,4 +111,26 @@ data class Dispute(
     val resolved: Boolean = false,
     val workerPct: Int? = null,
     val posterPct: Int? = null,
+    val openedByName: String = "",
+    val taskTitle: String = "",
+    val decisionNote: String? = null,
+    val createdAt: Long = 0,
+)
+
+enum class WithdrawalStatus(val label: String) {
+    REQUESTED("Diajukan"),
+    DONE("Selesai"),
+    REJECTED("Ditolak, saldo dikembalikan"),
+}
+
+data class Withdrawal(
+    val id: String,
+    val uid: String,
+    val name: String,
+    val amount: Long,
+    val method: String,          // mis. "BCA" atau "GoPay"
+    val accountNumber: String,
+    val accountName: String,
+    val status: WithdrawalStatus,
+    val createdAt: Long,
 )
