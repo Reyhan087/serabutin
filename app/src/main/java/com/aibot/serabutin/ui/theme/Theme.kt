@@ -1,58 +1,59 @@
 package com.aibot.serabutin.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
-
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
+import androidx.compose.ui.graphics.Color
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+    primary = Teal40,
     onPrimary = Color.White,
+    primaryContainer = Teal90,
+    onPrimaryContainer = Teal10,
+    secondary = Orange40,
     onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    secondaryContainer = Orange90,
+    onSecondaryContainer = Orange30,
+    tertiary = Teal30,
+    background = Neutral99,
+    surface = Neutral99,
+    surfaceVariant = Neutral95,
+    surfaceContainer = Neutral95,
+    surfaceContainerHigh = Color(0xFFE9EFEE),
+    surfaceContainerHighest = Color(0xFFE2E9E8),
 )
 
+private val DarkColorScheme = darkColorScheme(
+    primary = Teal80,
+    onPrimary = Teal10,
+    primaryContainer = Teal30,
+    onPrimaryContainer = Teal90,
+    secondary = Orange80,
+    onSecondary = Orange30,
+    secondaryContainer = Orange30,
+    onSecondaryContainer = Orange90,
+    tertiary = Teal80,
+    background = Neutral10,
+    surface = Neutral10,
+    surfaceContainer = Neutral20,
+    surfaceContainerHigh = Color(0xFF26302F),
+    surfaceContainerHighest = Color(0xFF2E3938),
+)
+
+/**
+ * Tema Serabut.in. Warna dinamis (ikut wallpaper Android 12+) sengaja dimatikan
+ * supaya tampilan app selalu sama di semua HP.
+ */
 @Composable
 fun SerabutinTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
         typography = Typography,
-        content = content
+        content = content,
     )
 }

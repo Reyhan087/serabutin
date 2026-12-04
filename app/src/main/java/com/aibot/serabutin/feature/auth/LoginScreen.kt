@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.aibot.serabutin.core.designsystem.BrandLogo
 
 /** S-03 Masuk / Daftar. Tidak ada kode Firebase di composable. */
 @Composable
@@ -46,9 +47,14 @@ fun LoginScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Spacer(Modifier.height(32.dp))
-        Text("Serabut.in", style = MaterialTheme.typography.displaySmall)
-        Text("Serabutan, tapi tertata.", style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(40.dp))
+        BrandLogo()
+        Text("Serabutan, tapi tertata.", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Pasang atau kerjakan tugas harian. Bayaran ditahan aman sampai hasil disetujui.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Spacer(Modifier.height(16.dp))
         Text(if (state.isRegisterMode) "Buat akun" else "Masuk", style = MaterialTheme.typography.headlineSmall)
 

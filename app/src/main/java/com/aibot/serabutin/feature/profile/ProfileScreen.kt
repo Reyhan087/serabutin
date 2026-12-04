@@ -5,7 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -50,29 +56,43 @@ fun ProfileScreen(
     onLoggedOut: () -> Unit,
     onOpenVerification: () -> Unit,
     onOpenAdmin: () -> Unit,
+    onEditProfile: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel(),
 ) {
     val user by viewModel.user.collectAsState()
     val isAdmin by viewModel.isAdmin.collectAsState()
-    Column(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Text("Profil", style = MaterialTheme.typography.headlineSmall)
         val u = user
         if (u == null) {
             CircularProgressIndicator()
         } else {
-            Text(u.displayName, style = MaterialTheme.typography.titleLarge)
-            LevelBadge(LevelRules.displayLevel(u))
-            Text(viewModel.email)
-            Text("Kota: ${u.city}")
-            if (u.skills.isNotEmpty()) Text("Keahlian: ${u.skills.joinToString()}")
-            u.businessName?.let { Text("Usaha: $it") }
-            Text("Tugas selesai: ${u.tasksCompleted}")
-            Text(
-                if (u.ratingCount == 0L) "Rating: belum ada"
-                else "Rating: ⭐ %.1f dari %d ulasan".format(u.ratingSum.toDouble() / u.ratingCount, u.ratingCount)
-            )
-            OutlinedButton(onClick = onOpenVerification, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Avatar(name = u.displayName, photoUrl = u.photoUrl, size = 72)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(u.displayName, style = MaterialTheme.typography.titleLarge)
+                    LevelBadge(LevelRules.displayLevel(u))
+                    Text(viewModel.email, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Card(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    Stat("${u.tasksCompleted}", "Tugas selesai")
+                    Stat(
+                        if (u.ratingCount == 0L) "-" else "⭐ %.1f".format(u.ratingSum.toDouble() / u.ratingCount),
+                        if (u.ratingCount == 0L) "Belum ada rating" else "${u.ratingCount} ulasan",
+                    )
+                }
+            }
+            Text("📍 ${u.city}")
+            if (u.skills.isNotEmpty()) Text("🛠 ${u.skills.joinToString()}")
+            u.businessName?.let { Text("🏪 $it") }
+            OutlinedButton(onClick = onEditProfile, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Ubah profil") }
+            OutlinedButton(onClick = onOpenVerification, modifier = Modifier.fillMaxWidth()) {
                 Text(if (u.level >= 2) "Status verifikasi" else "Verifikasi akun (naik ke Level 2)")
             }
         }
@@ -83,5 +103,13 @@ fun ProfileScreen(
             onClick = { viewModel.logout(); onLoggedOut() },
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         ) { Text("Keluar") }
+    }
+}
+
+@Composable
+private fun Stat(value: String, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(label, style = MaterialTheme.typography.bodySmall)
     }
 }

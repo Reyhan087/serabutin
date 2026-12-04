@@ -56,6 +56,19 @@ class UserRepository(private val db: FirebaseFirestore) {
         )
     }
 
+    /** Ubah profil publik. Hanya field ini yang boleh diubah sendiri (dicek Security Rules). */
+    suspend fun updateProfile(uid: String, displayName: String, city: String, skills: List<String>, businessName: String?, photoUrl: String?) {
+        db.collection("users").document(uid).update(
+            mapOf(
+                "displayName" to displayName,
+                "city" to city,
+                "skills" to skills,
+                "businessName" to businessName,
+                "photoUrl" to photoUrl,
+            )
+        ).await()
+    }
+
     /**
      * Dipanggil sekali setelah daftar. Tiga dokumen ditulis sekaligus (batch):
      * users/{uid}, users/{uid}/private/profile, dan wallets/{uid} dengan saldo 0.

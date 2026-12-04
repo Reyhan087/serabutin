@@ -27,6 +27,7 @@ import com.aibot.serabutin.feature.mytasks.MyTasksScreen
 import com.aibot.serabutin.feature.notifications.NotificationsScreen
 import com.aibot.serabutin.feature.posttask.ApplicantsScreen
 import com.aibot.serabutin.feature.posttask.PostTaskScreen
+import com.aibot.serabutin.feature.profile.EditProfileScreen
 import com.aibot.serabutin.feature.profile.ProfileScreen
 import com.aibot.serabutin.feature.proof.SubmitProofScreen
 import com.aibot.serabutin.feature.review.TaskProgressScreen
@@ -76,6 +77,7 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 onOpenVerification = { nav.navigate(Routes.VERIFICATION) },
                 onOpenAdmin = { nav.navigate(Routes.ADMIN_HOME) },
                 onOpenNotifications = { nav.navigate(Routes.NOTIFICATIONS) },
+                onEditProfile = { nav.navigate(Routes.EDIT_PROFILE) },
                 onLoggedOut = {
                     nav.navigate(Routes.LOGIN) { popUpTo(Routes.MAIN) { inclusive = true } }
                 },
@@ -135,6 +137,7 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
         }
         composable(Routes.VERIFICATION) { VerificationScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.ADMIN_HOME) { AdminScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.EDIT_PROFILE) { EditProfileScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.NOTIFICATIONS) {
             NotificationsScreen(
                 onBack = { nav.popBackStack() },
@@ -167,6 +170,7 @@ private fun MainScreen(
     onOpenVerification: () -> Unit,
     onOpenAdmin: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onEditProfile: () -> Unit,
     onLoggedOut: () -> Unit,
 ) {
     val tabNav = rememberNavController()
@@ -192,6 +196,7 @@ private fun MainScreen(
                     onLoggedOut = onLoggedOut,
                     onOpenVerification = onOpenVerification,
                     onOpenAdmin = onOpenAdmin,
+                    onEditProfile = onEditProfile,
                 )
             }
         }

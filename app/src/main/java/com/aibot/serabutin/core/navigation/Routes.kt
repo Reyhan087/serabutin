@@ -29,4 +29,5 @@ object Routes {
     const val ADMIN_HOME = "admin"            // S-21, S-22
     const val VERIFICATION = "verification"   // S-20
     const val NOTIFICATIONS = "notifications"
+    const val EDIT_PROFILE = "edit_profile"
 }
