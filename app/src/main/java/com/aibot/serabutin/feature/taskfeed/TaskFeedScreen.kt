@@ -1,6 +1,12 @@
 package com.aibot.serabutin.feature.taskfeed
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.RectangleShape
+import com.aibot.serabutin.ui.theme.Sky50
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -102,6 +108,7 @@ import java.util.Calendar
  * peluang buat kamu → tugas terbuka → penggarap teraktif → panduan pakai.
  * Pemisah antarbagian memakai jarak dan garis tipis, bukan kartu di setiap bagian.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TaskFeedScreen(
     onOpenTask: (String) -> Unit,
@@ -120,6 +127,9 @@ fun TaskFeedScreen(
     var openGuide by remember { mutableStateOf<Guide?>(null) }
 
     UseBackdrop(BackdropStyle.Home)
+
+    // Kolom cari dianggap "menempel" begitu sapaan (item 0) sudah tergulir keluar.
+    val searchPinned by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
 
     // Posisi judul "Tugas terbuka" di daftar, untuk tombol "Cari tugas" di carousel.
     // Harus mengikuti urutan item di bawah (hanya dipakai saat tidak sedang memfilter).
@@ -142,17 +152,28 @@ fun TaskFeedScreen(
             )
         }
 
-        // ---------- cari ----------
-        item {
-            SearchField(
-                query = f.query,
-                onQuery = viewModel::setQuery,
-                type = f.type,
-                onType = viewModel::setType,
-                filterActive = state.isFiltering,
-                onReset = viewModel::clearFilter,
-                modifier = side.padding(top = 4.dp),
-            )
+        // ---------- cari (sticky) ----------
+        // stickyHeader: sapaan di atasnya ikut tergulir hilang, kolom cari menempel di atas daftar.
+        // Saat menempel, latarnya jadi solid biru lembut (sama dengan status bar) + bayangan tipis.
+        stickyHeader(key = "search") {
+            val bg by animateColorAsState(if (searchPinned) Sky50 else Color.Transparent, label = "searchBg")
+            val elevation by animateDpAsState(if (searchPinned) 3.dp else 0.dp, label = "searchElevation")
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .shadow(elevation, RectangleShape, clip = false, ambientColor = Sky200, spotColor = Sky200)
+                    .background(bg)
+                    .padding(horizontal = ScreenPadding, vertical = 8.dp),
+            ) {
+                SearchField(
+                    query = f.query,
+                    onQuery = viewModel::setQuery,
+                    type = f.type,
+                    onType = viewModel::setType,
+                    filterActive = state.isFiltering,
+                    onReset = viewModel::clearFilter,
+                )
+            }
         }
 
         if (!state.isFiltering) {
@@ -162,14 +183,14 @@ fun TaskFeedScreen(
                     available = state.wallet?.available,
                     held = state.wallet?.held ?: 0L,
                     onOpenWallet = onOpenWallet,
-                    modifier = side.padding(top = 12.dp),
+                    modifier = side.padding(top = 4.dp),
                 )
             }
             // ---------- carousel promosi ----------
             item {
                 PromoCarousel(
                     onPostTask = onPostTask,
-                    onFindTasks = { scope.launch { listState.animateScrollToItem(tasksHeaderIndex) } },
+                    onFindTasks = { scope.launch { listState.animateScrollToItem(tasksHeaderIndex - 1) /* -1: judul tidak tertutup kolom cari yang menempel */ } },
                     onLearnMore = { openGuide = GUIDES.first { it.title == "Bayaran aman" } },
                     modifier = Modifier.padding(top = 16.dp),
                 )
@@ -289,7 +310,7 @@ private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_
 @Composable
 private fun TopBar(name: String, photoUrl: String?, onOpenProfile: () -> Unit, onOpenNotifications: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(start = ScreenPadding, end = ScreenPadding - 12.dp, top = 12.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().padding(start = ScreenPadding, end = ScreenPadding - 12.dp, top = 12.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
