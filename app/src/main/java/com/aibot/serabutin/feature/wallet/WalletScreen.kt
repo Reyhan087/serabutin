@@ -1,5 +1,28 @@
 package com.aibot.serabutin.feature.wallet
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.NorthEast
+import androidx.compose.material.icons.outlined.SouthWest
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import com.aibot.serabutin.core.designsystem.Hairline
+import com.aibot.serabutin.core.designsystem.IconLabel
+import com.aibot.serabutin.core.designsystem.IconWell
+import com.aibot.serabutin.core.designsystem.PageHeader
+import com.aibot.serabutin.core.designsystem.ScreenPadding
+import com.aibot.serabutin.core.designsystem.SectionHeader
+import com.aibot.serabutin.ui.theme.StatusDone
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -44,70 +67,84 @@ import java.util.Locale
 @Composable
 fun WalletScreen(modifier: Modifier = Modifier, viewModel: WalletViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
+    val side = Modifier.padding(horizontal = ScreenPadding)
 
-    LazyColumn(
-        modifier.fillMaxSize().padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item { Text("Dompet", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 24.dp)) }
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item { PageHeader("Dompet") }
 
+        // ---------- saldo: angka besar, tanpa kartu ----------
         item {
             val w = state.wallet
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Saldo tersedia", style = MaterialTheme.typography.labelLarge)
-                    if (w == null) CircularProgressIndicator()
-                    else Text(formatRupiah(w.available), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Column(side.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Saldo tersedia", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (w == null) CircularProgressIndicator(Modifier.padding(vertical = 8.dp))
+                else Text(formatRupiah(w.available), style = MaterialTheme.typography.displaySmall)
+            }
+        }
+        item {
+            Row(
+                side.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Dana ditahan ${formatRupiah(state.wallet?.held ?: 0)}", style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "Dana ditahan: ${formatRupiah(w?.held ?: 0)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        "Dana ditahan adalah bayaran tugas yang sudah kamu terbitkan dan belum selesai.",
+                        "Bayaran tugas yang sudah kamu terbitkan dan belum selesai.",
                         style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         }
-
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = viewModel::openTopUp, modifier = Modifier.weight(1f)) { Text("Top-up saldo") }
-                OutlinedButton(onClick = viewModel::openWithdraw, modifier = Modifier.weight(1f)) { Text("Tarik saldo") }
+            Row(side.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = viewModel::openTopUp, modifier = Modifier.weight(1f).height(44.dp)) { IconLabel(Icons.Outlined.Add, "Isi saldo") }
+                OutlinedButton(onClick = viewModel::openWithdraw, modifier = Modifier.weight(1f).height(44.dp)) { IconLabel(Icons.Outlined.ArrowUpward, "Tarik saldo") }
             }
         }
 
         state.message?.let { msg ->
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(msg, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                Row(
+                    side.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)).padding(start = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(msg, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     TextButton(onClick = viewModel::dismissMessage) { Text("OK") }
                 }
             }
         }
+        if (!state.showTopUp && !state.showWithdraw) state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error, modifier = side.padding(top = 12.dp)) } }
+
         if (state.withdrawals.isNotEmpty()) {
-            item { Text("Pengajuan tarik saldo", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
+            item { SectionHeader("Pengajuan tarik saldo", side.padding(top = 28.dp)) }
             items(state.withdrawals, key = { "wd-" + it.id }) { w ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("${w.method} · ${w.accountNumber}", style = MaterialTheme.typography.bodyLarge)
-                        Text("${w.status.label} · ${DATE_FORMAT.format(Date(w.createdAt))}", style = MaterialTheme.typography.bodySmall)
-                    }
-                    Text(formatRupiah(w.amount), fontWeight = FontWeight.SemiBold)
-                }
+                LedgerRow(
+                    icon = Icons.Outlined.AccountBalance,
+                    title = "${w.method} · ${w.accountNumber}",
+                    subtitle = "${w.status.label} · ${DATE_FORMAT.format(Date(w.createdAt))}",
+                    amount = formatRupiah(w.amount),
+                    amountColor = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
-        if (!state.showTopUp && !state.showWithdraw) state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
 
-        item { Text("Riwayat transaksi", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
-
+        item { SectionHeader("Riwayat transaksi", side.padding(top = 28.dp)) }
         if (state.transactions.isEmpty()) {
-            item { Text("Belum ada transaksi.", style = MaterialTheme.typography.bodyMedium) }
-        } else {
-            items(state.transactions, key = { it.id }) { tx ->
-                TransactionRow(tx)
-                HorizontalDivider()
+            item {
+                Text(
+                    "Belum ada transaksi.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = side.padding(vertical = 4.dp),
+                )
             }
+        } else {
+            items(state.transactions, key = { it.id }) { tx -> TransactionRow(tx) }
         }
     }
 
@@ -117,17 +154,33 @@ fun WalletScreen(modifier: Modifier = Modifier, viewModel: WalletViewModel = vie
 
 @Composable
 private fun TransactionRow(tx: Transaction) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(tx.type.label, style = MaterialTheme.typography.bodyLarge)
-            Text(DATE_FORMAT.format(Date(tx.createdAt)), style = MaterialTheme.typography.bodySmall)
+    val positive = tx.type.sign > 0
+    LedgerRow(
+        icon = if (positive) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast,
+        title = tx.type.label,
+        subtitle = DATE_FORMAT.format(Date(tx.createdAt)),
+        amount = (if (positive) "+" else "−") + formatRupiah(tx.amount),
+        amountColor = if (positive) StatusDone else MaterialTheme.colorScheme.onSurface,
+    )
+}
+
+/** Baris riwayat: ikon arah dana, judul, tanggal, nominal rata kanan; pemisah garis tipis. */
+@Composable
+private fun LedgerRow(icon: ImageVector, title: String, subtitle: String, amount: String, amountColor: Color) {
+    Column {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            IconWell(icon, size = 36.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(amount, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = amountColor)
         }
-        val positive = tx.type.sign > 0
-        Text(
-            (if (positive) "+" else "−") + formatRupiah(tx.amount),
-            color = if (positive) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error,
-            fontWeight = FontWeight.SemiBold,
-        )
+        Hairline(Modifier.padding(end = ScreenPadding), inset = ScreenPadding + 50.dp)
     }
 }
 

@@ -2,7 +2,7 @@ package com.aibot.serabutin.feature.verification
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.HourglassTop
-import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.outlined.Verified
 import com.aibot.serabutin.core.designsystem.IconText
 import com.aibot.serabutin.ui.theme.StatusDone
 import com.aibot.serabutin.ui.theme.StatusProgress
@@ -70,7 +70,7 @@ fun VerificationScreen(onBack: () -> Unit, viewModel: VerificationViewModel = vi
         }
 
         when {
-            me.level >= 2 -> IconText(Icons.Rounded.Verified, "Akunmu sudah terverifikasi (Level 2).", style = MaterialTheme.typography.titleSmall, iconTint = StatusDone)
+            me.level >= 2 -> IconText(Icons.Outlined.Verified, "Akunmu sudah terverifikasi (Level 2).", style = MaterialTheme.typography.titleSmall, iconTint = StatusDone)
             v?.status == VerificationStatus.PENDING -> IconText(
                 Icons.Outlined.HourglassTop,
                 "Pengajuanmu sedang ditinjau Admin.",

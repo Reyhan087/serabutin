@@ -1,8 +1,8 @@
 package com.aibot.serabutin.feature.posttask
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.filled.Star
 import com.aibot.serabutin.core.designsystem.IconText
 import com.aibot.serabutin.ui.theme.Amber40
 import com.aibot.serabutin.ui.theme.StatusDone
@@ -103,7 +103,7 @@ private fun ApplicantCard(app: TaskApplication, canChoose: Boolean, onChoose: ()
             }
             val rating = if (app.workerRating > 0) "%.1f".format(app.workerRating) else "Belum ada rating"
             IconText(
-                Icons.Rounded.Star,
+                Icons.Filled.Star,
                 "$rating · ${app.workerTasksCompleted} tugas selesai",
                 style = MaterialTheme.typography.bodySmall,
                 iconTint = Amber40,
@@ -111,7 +111,7 @@ private fun ApplicantCard(app: TaskApplication, canChoose: Boolean, onChoose: ()
             )
             Text("\"${app.note}\"", style = MaterialTheme.typography.bodyMedium)
             when {
-                app.status == ApplicationStatus.ACCEPTED -> IconText(Icons.Rounded.CheckCircle, "Terpilih", color = StatusDone, iconTint = StatusDone, fontWeight = FontWeight.SemiBold)
+                app.status == ApplicationStatus.ACCEPTED -> IconText(Icons.Outlined.CheckCircle, "Terpilih", color = StatusDone, iconTint = StatusDone, fontWeight = FontWeight.SemiBold)
                 canChoose -> Button(onClick = onChoose, modifier = Modifier.padding(top = 4.dp)) { Text("Pilih jadi penggarap") }
             }
         }

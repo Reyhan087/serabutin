@@ -6,8 +6,8 @@ import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.CheckCircle
 import com.aibot.serabutin.core.designsystem.IconLabel
 import com.aibot.serabutin.core.designsystem.IconText
 import com.aibot.serabutin.ui.theme.StatusDone
@@ -113,7 +113,7 @@ fun SafeModeScreen(onBack: () -> Unit, onSubmitProof: (String) -> Unit, viewMode
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (checkIn != null) {
-                        IconText(Icons.Rounded.CheckCircle, "Sudah check-in ${formatDateTime(checkIn.at)}", style = MaterialTheme.typography.titleSmall, iconTint = StatusDone)
+                        IconText(Icons.Outlined.CheckCircle, "Sudah check-in ${formatDateTime(checkIn.at)}", style = MaterialTheme.typography.titleSmall, iconTint = StatusDone)
                         Text("Jarak dari titik tugas ± ${checkIn.distanceM.toInt()} m", style = MaterialTheme.typography.bodySmall)
                         Timer(startAt = checkIn.at, durationMin = task.durationMin)
                     } else {
@@ -162,7 +162,7 @@ fun SafeModeScreen(onBack: () -> Unit, onSubmitProof: (String) -> Unit, viewMode
                         onClick = { emergency(sms = false) },
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.weight(1f),
-                    ) { IconLabel(Icons.Rounded.Call, "Telepon") }
+                    ) { IconLabel(Icons.Outlined.Call, "Telepon") }
                     OutlinedButton(onClick = { emergency(sms = true) }, modifier = Modifier.weight(1f)) { IconLabel(Icons.Outlined.Sms, "SMS lokasi") }
                 }
                 Text(
@@ -195,7 +195,7 @@ private fun Timer(startAt: Long, durationMin: Int) {
     val secs = (abs(left) / 1_000) % 60
     val text = "%02d:%02d:%02d".format(mins / 60, mins % 60, secs)
     if (left >= 0) {
-        IconText(Icons.Outlined.Timer, "Sisa waktu $text", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, iconSize = 24)
+        IconText(Icons.Outlined.Timer, "Sisa waktu $text", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, iconSize = 24)
     } else {
         IconText(Icons.Outlined.Timer, "Lewat $text dari perkiraan", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.error, iconTint = MaterialTheme.colorScheme.error, iconSize = 24)
     }

@@ -54,19 +54,19 @@ val Typography = Typography(
     displayMedium = style(34f, 41f, FontWeight.Bold),     // iOS Large Title
     displaySmall = style(30f, 36f, FontWeight.Bold),
     // Title 1 / Title 2
-    headlineLarge = style(28f, 34f, FontWeight.Bold),     // iOS Title 1
-    headlineMedium = style(24f, 30f, FontWeight.Bold),
-    headlineSmall = style(22f, 28f, FontWeight.Bold),     // iOS Title 2
+    headlineLarge = style(28f, 34f, FontWeight.SemiBold), // iOS Title 1
+    headlineMedium = style(24f, 30f, FontWeight.SemiBold),
+    headlineSmall = style(22f, 28f, FontWeight.SemiBold), // iOS Title 2
     // Title 3 / Headline / Subheadline tebal
     titleLarge = style(20f, 25f, FontWeight.SemiBold),    // iOS Title 3
     titleMedium = style(17f, 22f, FontWeight.SemiBold),   // iOS Headline
-    titleSmall = style(15f, 20f, FontWeight.SemiBold),
+    titleSmall = style(15f, 20f, FontWeight.Medium),
     // Body / Subheadline / Footnote
-    bodyLarge = style(17f, 22f, FontWeight.Normal),       // iOS Body
+    bodyLarge = style(16f, 22f, FontWeight.Normal),       // Body (16 agar pas di layar Android)
     bodyMedium = style(15f, 20f, FontWeight.Normal),      // iOS Subheadline
     bodySmall = style(13f, 18f, FontWeight.Normal),       // iOS Footnote
     // Tombol, chip, caption
-    labelLarge = style(15f, 20f, FontWeight.SemiBold),    // teks tombol
+    labelLarge = style(15f, 20f, FontWeight.Medium),      // teks tombol
     labelMedium = style(12f, 16f, FontWeight.Medium),     // iOS Caption 1
     labelSmall = style(11f, 13f, FontWeight.Medium),      // iOS Caption 2
 )

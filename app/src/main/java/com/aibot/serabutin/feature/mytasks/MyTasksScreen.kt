@@ -1,19 +1,26 @@
 package com.aibot.serabutin.feature.mytasks
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -26,12 +33,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material.icons.Icons
+import com.aibot.serabutin.core.designsystem.Hairline
+import com.aibot.serabutin.core.designsystem.IconLabel
+import com.aibot.serabutin.core.designsystem.IconWell
+import com.aibot.serabutin.core.designsystem.ListRow
+import com.aibot.serabutin.core.designsystem.PageHeader
+import com.aibot.serabutin.core.designsystem.ScreenPadding
+import com.aibot.serabutin.core.designsystem.SectionHeader
+import com.aibot.serabutin.core.util.formatRupiah
+import androidx.compose.material.icons.outlined.Add
 import com.aibot.serabutin.core.designsystem.StatusChip
 import com.aibot.serabutin.core.designsystem.TaskCard
-import com.aibot.serabutin.core.util.formatRupiah
+import com.aibot.serabutin.core.designsystem.categoryShortName
 import com.aibot.serabutin.domain.model.Task
 import com.aibot.serabutin.domain.model.TaskStatus
 import com.aibot.serabutin.domain.model.TaskType
@@ -48,25 +67,26 @@ fun MyTasksScreen(
 ) {
     val state by viewModel.state.collectAsState()
     var confirmCancel by remember { mutableStateOf<Task?>(null) }
+    val side = Modifier.padding(horizontal = ScreenPadding)
 
-    LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            Row(Modifier.padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Tugas Saya", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                Button(onClick = onPostTask) { Text("+ Pasang") }
+            PageHeader("Tugas") {
+                TextButton(onClick = onPostTask) { IconLabel(Icons.Outlined.Add, "Pasang tugas") }
             }
         }
-        item { Text("Yang saya pasang", style = MaterialTheme.typography.titleMedium) }
 
         (state.message ?: state.error)?.let { msg ->
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    side.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant).padding(start = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
                         msg,
-                        color = if (state.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (state.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(onClick = viewModel::dismissMessage) { Text("OK") }
@@ -74,33 +94,39 @@ fun MyTasksScreen(
             }
         }
 
+        item { SectionHeader("Yang saya pasang", side.padding(top = 8.dp)) }
         val posted = state.posted
         when {
-            posted == null -> item { CircularProgressIndicator() }
+            posted == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
             posted.isEmpty() -> item {
-                Text("Belum ada tugas. Tekan \"+ Pasang\" untuk membuat tugas pertamamu.", style = MaterialTheme.typography.bodyMedium)
+                EmptyText("Belum ada tugas. Tekan Pasang untuk membuat tugas pertamamu.", side)
             }
-            else -> items(posted, key = { it.id }) { task ->
-                PostedTaskCard(
-                    task = task,
-                    busy = state.busyTaskId == task.id,
-                    onPublish = { viewModel.publish(task.id) },
-                    onCancel = { confirmCancel = task },
-                    onDelete = { viewModel.deleteDraft(task.id) },
-                    onApplicants = { onOpenApplicants(task.id) },
-                    onProgress = { onOpenProgress(task.id) },
-                )
+            else -> {
+                item { Hairline(side) }
+                items(posted, key = { it.id }) { task ->
+                    PostedTaskRow(
+                        task = task,
+                        busy = state.busyTaskId == task.id,
+                        onPublish = { viewModel.publish(task.id) },
+                        onCancel = { confirmCancel = task },
+                        onDelete = { viewModel.deleteDraft(task.id) },
+                        onApplicants = { onOpenApplicants(task.id) },
+                        onProgress = { onOpenProgress(task.id) },
+                    )
+                    Hairline(side)
+                }
             }
         }
-        item { Text("Yang saya kerjakan", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp)) }
+
+        item { SectionHeader("Yang saya kerjakan", side.padding(top = 24.dp)) }
         if (state.working.isEmpty()) {
-            item { Text("Belum ada. Lamar tugas di Beranda, tugas yang kamu menangkan muncul di sini.", style = MaterialTheme.typography.bodySmall) }
+            item { EmptyText("Belum ada. Lamar tugas di Beranda, tugas yang kamu dapatkan muncul di sini.", side) }
         } else {
+            item { Hairline(side) }
             items(state.working, key = { "w-" + it.id }) { task ->
                 TaskCard(task, onClick = { onOpenProgress(task.id) }, showStatus = true)
             }
         }
-        item { Spacer(Modifier.height(16.dp)) }
     }
 
     confirmCancel?.let { task ->
@@ -117,7 +143,18 @@ fun MyTasksScreen(
 }
 
 @Composable
-private fun PostedTaskCard(
+private fun EmptyText(text: String, modifier: Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(vertical = 4.dp),
+    )
+}
+
+/** Tugas yang saya pasang: baris tanpa kartu, aksi kecil di bawah. */
+@Composable
+private fun PostedTaskRow(
     task: Task,
     busy: Boolean,
     onPublish: () -> Unit,
@@ -126,37 +163,49 @@ private fun PostedTaskCard(
     onApplicants: () -> Unit,
     onProgress: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(task.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                StatusChip(task.status)
-            }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
             Text(
-                "${task.category} · ${if (task.type == TaskType.ONLINE) "Online" else "Tatap muka"}",
-                style = MaterialTheme.typography.bodySmall,
+                task.title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
-            Text("Mulai ${DATE_FORMAT.format(Date(task.startAt))}", style = MaterialTheme.typography.bodySmall)
-            Text(formatRupiah(task.pay), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.width(12.dp))
+            StatusChip(task.status)
+        }
+        Text(
+            "${categoryShortName(task.category)} · ${if (task.type == TaskType.ONLINE) "Online" else "Tatap muka"} · ${DATE_FORMAT.format(Date(task.startAt))}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(formatRupiah(task.pay), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                when (task.status) {
-                    TaskStatus.DRAFT -> {
-                        Button(onClick = onPublish, enabled = !busy) { Text("Terbitkan") }
-                        OutlinedButton(onClick = onDelete, enabled = !busy) { Text("Hapus") }
-                    }
-                    TaskStatus.OPEN -> {
-                        Button(onClick = onApplicants, enabled = !busy) { Text("Lihat pelamar") }
-                        OutlinedButton(onClick = onCancel, enabled = !busy) { Text("Batalkan") }
-                    }
-                    TaskStatus.CANCELLED -> Unit
-                    TaskStatus.SUBMITTED -> Button(onClick = onProgress) { Text("Tinjau hasil") }
-                    else -> OutlinedButton(onClick = onProgress) { Text("Lihat progres") }
+        val small = PaddingValues(horizontal = 14.dp)
+        val h = Modifier.height(36.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+            when (task.status) {
+                TaskStatus.DRAFT -> {
+                    Button(onClick = onPublish, enabled = !busy, contentPadding = small, modifier = h) { Text("Terbitkan") }
+                    OutlinedButton(onClick = onDelete, enabled = !busy, contentPadding = small, modifier = h) { Text("Hapus") }
                 }
-                if (busy) CircularProgressIndicator(Modifier.padding(start = 8.dp))
+                TaskStatus.OPEN -> {
+                    Button(onClick = onApplicants, enabled = !busy, contentPadding = small, modifier = h) { Text("Lihat pelamar") }
+                    OutlinedButton(onClick = onCancel, enabled = !busy, contentPadding = small, modifier = h) { Text("Batalkan") }
+                }
+                TaskStatus.CANCELLED -> Unit
+                TaskStatus.SUBMITTED -> Button(onClick = onProgress, contentPadding = small, modifier = h) { Text("Tinjau hasil") }
+                else -> OutlinedButton(onClick = onProgress, contentPadding = small, modifier = h) { Text("Lihat progres") }
             }
+            if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         }
     }
 }
 
-private val DATE_FORMAT = SimpleDateFormat("d MMM yyyy, HH:mm", Locale.forLanguageTag("id-ID"))
+private val DATE_FORMAT = SimpleDateFormat("d MMM, HH:mm", Locale.forLanguageTag("id-ID"))

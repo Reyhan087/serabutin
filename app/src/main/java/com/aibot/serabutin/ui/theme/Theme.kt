@@ -1,6 +1,9 @@
 package com.aibot.serabutin.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -21,15 +24,24 @@ private val LightColorScheme = lightColorScheme(
     surface = Background,
     onSurface = TextMain,
     onSurfaceVariant = TextSub,
-    surfaceVariant = Blue95,
+    surfaceVariant = SurfaceMuted,
     outline = Outline,
-    outlineVariant = Outline,
-    // Kartu (Card) dan bottom bar memakai warna "container" ini: dibuat putih
+    outlineVariant = Hairline,
+    // Dialog & menu putih; Card di layar detail memakai isian abu lembut (bukan kartu bershadow).
     surfaceContainerLowest = CardWhite,
     surfaceContainerLow = CardWhite,
     surfaceContainer = CardWhite,
     surfaceContainerHigh = CardWhite,
-    surfaceContainerHighest = CardWhite,
+    surfaceContainerHighest = SurfaceMuted,
+)
+
+/** Sudut yang seragam di seluruh app: kecil 8, sedang 12, besar 16, dialog 20. */
+private val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(20.dp),
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -62,6 +74,7 @@ fun SerabutinTheme(
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
         typography = Typography,
+        shapes = AppShapes,
         content = content,
     )
 }

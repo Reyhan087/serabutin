@@ -5,7 +5,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.outlined.Celebration
 import com.aibot.serabutin.core.designsystem.IconLabel
 import com.aibot.serabutin.core.designsystem.IconText
 import com.aibot.serabutin.ui.theme.StatusDone
@@ -98,7 +98,7 @@ private fun ColumnScope.TaskDetailBody(
 
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(formatRupiah(task.pay), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(formatRupiah(task.pay), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
                     Text(
                         "Kamu terima ${formatRupiah(FeeCalculator.netForWorker(task.pay, task.feePercent))} " +
                             "setelah biaya layanan ${task.feePercent}%.",
@@ -135,7 +135,7 @@ private fun ColumnScope.TaskDetailBody(
                 Text("Lihat progres tugas")
             }
             app?.status == ApplicationStatus.ACCEPTED -> Button(onClick = { onOpenProgress(task.id) }, modifier = Modifier.fillMaxWidth()) {
-                IconLabel(Icons.Rounded.Celebration, "Kamu terpilih! Buka pengerjaan")
+                IconLabel(Icons.Outlined.Celebration, "Kamu terpilih! Buka pengerjaan")
             }
             app != null -> Text(
                 when (app.status) {

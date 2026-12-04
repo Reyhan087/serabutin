@@ -20,16 +20,20 @@ import com.aibot.serabutin.core.designsystem.UriImage
 /** Foto profil bulat; kalau belum ada foto, tampil inisial nama. */
 @Composable
 fun Avatar(name: String, photoUrl: String?, modifier: Modifier = Modifier, localPhoto: Uri? = null, size: Int = 64) {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = modifier.size(size.dp)) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), modifier = modifier.size(size.dp)) {
         Box(Modifier.fillMaxSize().clip(CircleShape), contentAlignment = Alignment.Center) {
             when {
                 localPhoto != null -> UriImage(localPhoto, Modifier.fillMaxSize())
                 !photoUrl.isNullOrBlank() -> RemoteImage(photoUrl, Modifier.fillMaxSize())
                 else -> Text(
                     name.trim().split(" ").filter { it.isNotEmpty() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "?" },
-                    style = if (size >= 80) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = when {
+                        size >= 80 -> MaterialTheme.typography.headlineMedium
+                        size >= 56 -> MaterialTheme.typography.titleLarge
+                        else -> MaterialTheme.typography.titleSmall
+                    },
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
         }
