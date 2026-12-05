@@ -62,6 +62,8 @@ import com.aibot.serabutin.feature.auth.LoginScreen
 import com.aibot.serabutin.feature.auth.SplashScreen
 import com.aibot.serabutin.feature.auth.StartDestination
 import com.aibot.serabutin.feature.mytasks.ActivityScreen
+import com.aibot.serabutin.feature.mytasks.MyTaskListScreen
+import com.aibot.serabutin.feature.mytasks.MyTasksSection
 import com.aibot.serabutin.feature.mytasks.TasksRequest
 import com.aibot.serabutin.feature.mytasks.TasksScreen
 import androidx.compose.runtime.mutableStateOf
@@ -118,6 +120,22 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 onOpenProgress = { id -> nav.navigate(Routes.progress(id)) },
                 onOpenNotifications = { nav.navigate(Routes.NOTIFICATIONS) },
                 onOpenProfile = { nav.navigate(Routes.PROFILE) },
+                onOpenSection = { section -> nav.navigate(Routes.myList(section.name)) },
+                onOpenVerification = { nav.navigate(Routes.VERIFICATION) },
+            )
+        }
+        composable(
+            Routes.MY_LIST,
+            arguments = listOf(navArgument("section") { type = NavType.StringType }),
+        ) { entry ->
+            val section = entry.arguments?.getString("section")
+                ?.let { name -> MyTasksSection.entries.firstOrNull { it.name == name } }
+                ?: MyTasksSection.POSTED
+            MyTaskListScreen(
+                section = section,
+                onBack = { nav.popBackStack() },
+                onOpenApplicants = { id -> nav.navigate(Routes.applicants(id)) },
+                onOpenProgress = { id -> nav.navigate(Routes.progress(id)) },
             )
         }
         composable(Routes.PROFILE) {
@@ -138,7 +156,13 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
             }
             PostTaskScreen(
                 onClose = { nav.popBackStack() },
-                onPosted = { backTo(Routes.MY_TASKS) },
+                onPosted = {
+                    // Setelah terbit: tab Aktivitas di belakang, langsung tampilkan "Tugas yang kamu pasang".
+                    nav.previousBackStackEntry?.savedStateHandle?.set(KEY_OPEN_TAB, Routes.MY_TASKS)
+                    nav.navigate(Routes.myList(MyTasksSection.POSTED.name)) {
+                        popUpTo(Routes.POST_TASK) { inclusive = true }
+                    }
+                },
                 onGoToWallet = { backTo(Routes.WALLET) },
             )
         }
@@ -217,6 +241,8 @@ private fun MainScreen(
     onOpenProgress: (String) -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenProfile: () -> Unit,
+    onOpenSection: (MyTasksSection) -> Unit,
+    onOpenVerification: () -> Unit,
 ) {
     val tabNav = rememberNavController()
     // Permintaan untuk tab Cari (kategori dari Beranda); dikosongkan setelah ditangani.
@@ -252,8 +278,10 @@ private fun MainScreen(
             composable(Routes.MY_TASKS) {
                 ActivityScreen(
                     onPostTask = onPostTask,
-                    onOpenApplicants = onOpenApplicants,
-                    onOpenProgress = onOpenProgress,
+                    onFindTasks = { tabNav.navigateToTab(Routes.BROWSE) },
+                    onOpenSection = onOpenSection,
+                    onOpenNotifications = onOpenNotifications,
+                    onOpenVerification = onOpenVerification,
                 )
             }
             composable(Routes.WALLET) { WalletScreen() }

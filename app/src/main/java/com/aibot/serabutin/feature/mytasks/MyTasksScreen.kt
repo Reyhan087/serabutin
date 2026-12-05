@@ -58,9 +58,22 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Isi tab Aktivitas: tugas yang saya pasang (pemberi tugas) dan yang saya kerjakan (penggarap). */
+/** Bagian daftar yang dibuka dari menu Aktivitas. */
+enum class MyTasksSection(val title: String, val subtitle: String) {
+    POSTED("Tugas yang kamu pasang", "Draf, tugas terbuka, dan yang sedang dikerjakan orang lain."),
+    REVIEW("Perlu ditinjau", "Hasil kerja yang menunggu persetujuanmu."),
+    WORKING("Tugas yang kamu kerjakan", "Tugas yang kamu dapatkan dan sedang berjalan."),
+    DONE("Tugas selesai", "Riwayat tugas yang sudah selesai, sebagai pemberi tugas maupun penggarap."),
+    DISPUTES("Sengketa", "Masalah yang sedang atau sudah ditinjau admin."),
+}
+
+internal val FINISHED = setOf(TaskStatus.COMPLETED, TaskStatus.CANCELLED, TaskStatus.RESOLVED)
+internal val DISPUTE = setOf(TaskStatus.DISPUTED, TaskStatus.RESOLVED)
+
+/** Daftar tugas untuk satu bagian Aktivitas. */
 @Composable
 fun MyTasksContent(
+    section: MyTasksSection,
     onOpenApplicants: (String) -> Unit,
     onOpenProgress: (String) -> Unit,
     viewModel: MyTasksViewModel = viewModel(),
@@ -89,37 +102,55 @@ fun MyTasksContent(
             }
         }
 
-        item { SectionHeader("Sebagai pemberi tugas", side) }
         val posted = state.posted
-        when {
-            posted == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
-            posted.isEmpty() -> item {
-                EmptyText("Belum ada tugas. Tekan tombol + di bawah untuk membuat tugas pertamamu.", side)
-            }
-            else -> {
-                item { Hairline(side) }
-                items(posted, key = { it.id }) { task ->
-                    PostedTaskRow(
-                        task = task,
-                        busy = state.busyTaskId == task.id,
-                        onPublish = { viewModel.publish(task.id) },
-                        onCancel = { confirmCancel = task },
-                        onDelete = { viewModel.deleteDraft(task.id) },
-                        onApplicants = { onOpenApplicants(task.id) },
-                        onProgress = { onOpenProgress(task.id) },
-                    )
-                    Hairline(side)
+        when (section) {
+            MyTasksSection.POSTED, MyTasksSection.REVIEW -> {
+                val list = if (section == MyTasksSection.REVIEW) posted?.filter { it.status == TaskStatus.SUBMITTED } else posted
+                when {
+                    list == null -> item { Loading() }
+                    list.isEmpty() -> item {
+                        EmptyText(
+                            if (section == MyTasksSection.REVIEW) "Belum ada hasil kerja yang menunggu persetujuanmu."
+                            else "Belum ada tugas. Tekan tombol + di bawah untuk membuat tugas pertamamu.",
+                            side,
+                        )
+                    }
+                    else -> {
+                        item { Hairline(side) }
+                        items(list, key = { it.id }) { task ->
+                            PostedTaskRow(
+                                task = task,
+                                busy = state.busyTaskId == task.id,
+                                onPublish = { viewModel.publish(task.id) },
+                                onCancel = { confirmCancel = task },
+                                onDelete = { viewModel.deleteDraft(task.id) },
+                                onApplicants = { onOpenApplicants(task.id) },
+                                onProgress = { onOpenProgress(task.id) },
+                            )
+                            Hairline(side)
+                        }
+                    }
                 }
             }
-        }
-
-        item { SectionHeader("Sebagai penggarap", side.padding(top = 24.dp)) }
-        if (state.working.isEmpty()) {
-            item { EmptyText("Belum ada. Lamar tugas di tab Cari, tugas yang kamu dapatkan muncul di sini.", side) }
-        } else {
-            item { Hairline(side) }
-            items(state.working, key = { "w-" + it.id }) { task ->
-                TaskCard(task, onClick = { onOpenProgress(task.id) }, showStatus = true)
+            else -> {
+                val list = when (section) {
+                    MyTasksSection.WORKING -> state.working.filter { it.status !in FINISHED }
+                    MyTasksSection.DONE -> (posted.orEmpty() + state.working).filter { it.status == TaskStatus.COMPLETED }.distinctBy { it.id }
+                    else -> (posted.orEmpty() + state.working).filter { it.status in DISPUTE }.distinctBy { it.id }
+                }
+                val empty = when (section) {
+                    MyTasksSection.WORKING -> "Belum ada. Lamar tugas di tab Cari, tugas yang kamu dapatkan muncul di sini."
+                    MyTasksSection.DONE -> "Belum ada tugas yang selesai."
+                    else -> "Tidak ada sengketa. Semoga tetap begitu."
+                }
+                if (list.isEmpty()) {
+                    item { EmptyText(empty, side) }
+                } else {
+                    item { Hairline(side) }
+                    items(list, key = { "w-" + it.id }) { task ->
+                        TaskCard(task, onClick = { onOpenProgress(task.id) }, showStatus = true)
+                    }
+                }
             }
         }
     }
@@ -135,6 +166,11 @@ fun MyTasksContent(
             dismissButton = { TextButton(onClick = { confirmCancel = null }) { Text("Tidak") } },
         )
     }
+}
+
+@Composable
+private fun Loading() {
+    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
 }
 
 @Composable

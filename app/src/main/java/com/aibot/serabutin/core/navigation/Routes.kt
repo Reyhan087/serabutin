@@ -13,6 +13,9 @@ object Routes {
     const val MY_TASKS = "my_tasks"    // Aktivitas (S-09 Tugas Saya)
     const val WALLET = "wallet"        // S-14 Dompet
 
+    const val MY_LIST = "my_list/{section}"   // daftar satu bagian Aktivitas
+    fun myList(section: String) = "my_list/$section"
+
     const val PROFILE = "profile"      // layar penuh, dibuka dari tombol profil di Beranda
 
     const val TASK_DETAIL = "task/{taskId}"   // S-07
