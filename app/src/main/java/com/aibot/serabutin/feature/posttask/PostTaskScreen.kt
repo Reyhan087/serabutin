@@ -1,6 +1,25 @@
 package com.aibot.serabutin.feature.posttask
 
 import android.Manifest
+import android.net.Uri
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import com.aibot.serabutin.core.designsystem.UriImage
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -212,6 +231,11 @@ fun PostTaskScreen(
                 }
             }
 
+            // ---------- foto ----------
+            FormSection("Foto lampiran", "Opsional. Foto membantu penggarap memahami kondisi nyata.")
+            Spacer(Modifier.height(12.dp))
+            PhotoPicker(state.photos, enabled = !state.isSubmitting, onAdd = vm::addPhotos, onRemove = vm::removePhoto)
+
             // ---------- bayaran ----------
             FormSection("Bayaran", "Dana ditahan dari saldomu dan baru diteruskan setelah kamu menyetujui hasilnya.")
             InfoPill("Minimal ${formatRupiah(PostTaskViewModel.MIN_PAY)} · biaya layanan ${state.feePercent}% dipotong dari bayaran")
@@ -232,6 +256,7 @@ fun PostTaskScreen(
                     "(bukan penipuan, perjudian, narkoba, SARA, pornografi, atau konten terlarang lainnya).",
             )
 
+            state.progress?.let { Hint(it) }
             state.error?.let { Hint(it, error = true) }
             if (state.savedAsDraft) {
                 Hint("Tugas tersimpan sebagai Draf. Kamu bisa menerbitkannya nanti dari Aktivitas > Tugas saya.")
@@ -249,6 +274,49 @@ fun PostTaskScreen(
             onClick = if (short) onGoToWallet else vm::submit,
             enabled = !state.isSubmitting && !state.savedAsDraft,
         )
+    }
+}
+
+/** Deretan foto terpilih + kotak "Tambah foto" (maks. 5). */
+@Composable
+private fun PhotoPicker(photos: List<Uri>, enabled: Boolean, onAdd: (List<Uri>) -> Unit, onRemove: (Uri) -> Unit) {
+    val left = PostTaskViewModel.MAX_PHOTOS - photos.size
+    val picker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(PostTaskViewModel.MAX_PHOTOS)
+    ) { uris -> onAdd(uris) }
+    LazyRow(contentPadding = PaddingValues(horizontal = ScreenPadding), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(photos) { uri ->
+            Box(Modifier.size(96.dp)) {
+                UriImage(uri, Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)))
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp)
+                        .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                        .clickable(enabled = enabled) { onRemove(uri) },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Outlined.Close, contentDescription = "Hapus foto", tint = Color.White, modifier = Modifier.size(16.dp)) }
+            }
+        }
+        if (left > 0) {
+            item {
+                Column(
+                    Modifier
+                        .size(96.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White)
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                        .clickable(enabled = enabled) {
+                            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Tambah", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text("${photos.size}/${PostTaskViewModel.MAX_PHOTOS}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
     }
 }
 

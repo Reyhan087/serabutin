@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -110,6 +112,18 @@ private fun ColumnScope.TaskDetailBody(
 
             Text("Deskripsi", style = MaterialTheme.typography.titleSmall)
             Text(task.description, style = MaterialTheme.typography.bodyMedium)
+            if (task.photoUrls.isNotEmpty()) {
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                ) {
+                    items(task.photoUrls.size) { i ->
+                        com.aibot.serabutin.core.designsystem.RemoteImage(
+                            task.photoUrls[i],
+                            Modifier.size(140.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+                        )
+                    }
+                }
+            }
             HorizontalDivider()
             IconText(Icons.Outlined.CalendarMonth, "Mulai ${formatDateTime(task.startAt)}")
             IconText(Icons.Outlined.Timer, "Perkiraan ${formatDuration(task.durationMin)}", iconTint = StatusProgress)

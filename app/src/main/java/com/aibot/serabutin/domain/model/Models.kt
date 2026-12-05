@@ -58,6 +58,7 @@ data class Task(
     // Diisi kalau tugas dibuat dari "Pesan jasa"
     val serviceId: String? = null,
     val serviceOwnerId: String? = null,
+    val photoUrls: List<String> = emptyList(),   // foto lampiran dari pemberi tugas (opsional, maks. 5)
 )
 
 enum class ApplicationStatus { PENDING, ACCEPTED, WITHDRAWN }

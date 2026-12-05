@@ -1,5 +1,6 @@
 package com.aibot.serabutin.feature.posttask
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -74,6 +75,8 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
     fun onStartAt(millis: Long) = _state.update { it.copy(startAt = millis, error = null) }
     fun onDuration(min: Int) = _state.update { it.copy(durationMin = min, error = null) }
     fun onAgree(v: Boolean) = _state.update { it.copy(agreed = v, error = null) }
+    fun addPhotos(uris: List<Uri>) = _state.update { it.copy(photos = (it.photos + uris).distinct().take(MAX_PHOTOS), error = null) }
+    fun removePhoto(uri: Uri) = _state.update { it.copy(photos = it.photos - uri) }
 
     /** Formulir satu halaman: cek semua bagian, lalu terbitkan. */
     fun submit() {
@@ -140,6 +143,17 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
         }
         _state.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
+            // Unggah foto dulu (kalau ada); gagal unggah = batal terbit, formulir tetap utuh.
+            val urls = mutableListOf<String>()
+            for ((i, uri) in s.photos.withIndex()) {
+                _state.update { it.copy(progress = "Mengunggah foto ${i + 1} dari ${s.photos.size}...") }
+                val url = runCatching { AppContainer.cloudinaryUploader.upload(uri, "serabutin/tasks/$u") }.getOrElse { e ->
+                    _state.update { it.copy(isSubmitting = false, progress = null, error = "Foto gagal diunggah: ${e.message}") }
+                    return@launch
+                }
+                urls += url
+            }
+            _state.update { it.copy(progress = null) }
             val input = NewTask(
                 title = s.title.trim(),
                 description = s.description.trim(),
@@ -150,6 +164,7 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
                 durationMin = s.durationMin,
                 location = if (s.type == TaskType.ONSITE) s.location else null,
                 address = if (s.type == TaskType.ONSITE) s.address.trim() else null,
+                photoUrls = urls,
                 serviceId = service?.id,
                 serviceOwnerId = service?.ownerId,
             )
@@ -182,6 +197,7 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
     companion object {
         const val LAST_STEP = 3
         const val MIN_PAY = 10_000L
+        const val MAX_PHOTOS = 5
         const val MAX_PAY = 5_000_000L
         val DURATIONS = listOf(30, 60, 120, 180, 240, 480)
 

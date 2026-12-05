@@ -27,6 +27,8 @@ data class PostTaskUiState(
     val serviceTitle: String? = null,
     val serviceOwnerName: String? = null,
     val agreed: Boolean = false,
+    val photos: List<android.net.Uri> = emptyList(),   // foto lampiran (opsional)
+    val progress: String? = null,
     // Status kirim
     val isSubmitting: Boolean = false,
     val error: String? = null,

@@ -31,6 +31,7 @@ data class NewTask(
     val address: String?,
     val serviceId: String? = null,       // dari "Pesan jasa"
     val serviceOwnerId: String? = null,
+    val photoUrls: List<String> = emptyList(),
 )
 
 /** Saldo tidak cukup untuk menerbitkan tugas. [shortBy] = kekurangannya. */
@@ -72,6 +73,7 @@ class TaskRepository(private val db: FirebaseFirestore) {
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp(),
         )
+        if (input.photoUrls.isNotEmpty()) data["photoUrls"] = input.photoUrls
         if (input.serviceId != null) {
             data["serviceId"] = input.serviceId
             data["serviceOwnerId"] = input.serviceOwnerId
@@ -419,5 +421,6 @@ fun DocumentSnapshot.toTaskOrNull(): Task? = runCatching {
         createdAt = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
         serviceId = getString("serviceId"),
         serviceOwnerId = getString("serviceOwnerId"),
+        photoUrls = (get("photoUrls") as? List<*>).orEmpty().filterIsInstance<String>(),
     )
 }.getOrNull()

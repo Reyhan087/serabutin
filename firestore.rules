@@ -197,6 +197,9 @@ service cloud.firestore {
         && request.resource.data.posterLevel == me().level
         && request.resource.data.pay is int && request.resource.data.pay > 0
         && request.resource.data.type in ['ONLINE', 'ONSITE']
+        // foto lampiran opsional, maks. 5
+        && request.resource.data.get('photoUrls', []) is list
+        && request.resource.data.get('photoUrls', []).size() <= 5
         // pesan jasa: serviceOwnerId harus pemilik jasa yang dipesan
         && (request.resource.data.get('serviceId', null) == null
             || get(/databases/$(db)/documents/services/$(request.resource.data.serviceId)).data.ownerId
