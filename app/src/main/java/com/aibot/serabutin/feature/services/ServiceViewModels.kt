@@ -28,6 +28,7 @@ data class ServiceListState(
     val type: TaskType? = null,
     val sort: BrowseSort = BrowseSort.NEWEST,
     val categoryFromFilter: Boolean = false,
+    val owners: Map<String, User> = emptyMap(),   // profil penyedia (untuk rating di kartu)
     val error: String? = null,
 ) {
     val filterCount: Int get() = (if (categoryFromFilter && category != null) 1 else 0) + (if (type != null) 1 else 0)
@@ -55,7 +56,22 @@ class ServiceListViewModel : ViewModel() {
         viewModelScope.launch {
             AppContainer.serviceRepository.observeActive()
                 .catch { e -> _state.update { it.copy(all = emptyList(), error = "Gagal memuat jasa: ${e.message}") } }
-                .collect { list -> _state.update { it.copy(all = list, error = null) } }
+                .collect { list ->
+                    _state.update { it.copy(all = list, error = null) }
+                    loadOwners(list.map { it.ownerId })
+                }
+        }
+    }
+
+    private val requested = mutableSetOf<String>()
+
+    /** Ambil profil penyedia sekali per orang (rating + jumlah tugas selesai). */
+    private fun loadOwners(ids: List<String>) {
+        ids.distinct().filter { it.isNotBlank() && requested.add(it) }.forEach { id ->
+            viewModelScope.launch {
+                val u = runCatching { AppContainer.userRepository.getUser(id) }.getOrNull() ?: return@launch
+                _state.update { it.copy(owners = it.owners + (id to u)) }
+            }
         }
     }
 

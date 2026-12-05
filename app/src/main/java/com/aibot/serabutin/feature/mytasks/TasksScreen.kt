@@ -109,7 +109,7 @@ fun TasksScreen(
             query = if (segment == 0) f.query else sv.query,
             onQuery = { if (segment == 0) feed.setQuery(it) else services.setQuery(it) },
             modifier = Modifier.padding(horizontal = ScreenPadding).padding(top = 16.dp),
-            placeholder = if (segment == 0) "Cari tugas, keahlian, atau kota" else "Cari jasa, keahlian, atau kota",
+            placeholder = if (segment == 0) "Cari tugas, keahlian, atau kota" else "Cari jasa yang kamu butuhkan",
         )
         SegmentedTabs(
             options = listOf("Cari tugas" to Icons.Outlined.WorkOutline, "Cari jasa" to Icons.Outlined.Storefront),
