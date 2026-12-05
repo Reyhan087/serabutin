@@ -113,7 +113,8 @@ fun PostTaskScreen(
                 TipCard(
                     Icons.Outlined.Storefront,
                     "Memesan jasa dari ${state.serviceOwnerName.orEmpty()}",
-                    "Formulir sudah terisi dari jasa \"$t\". Setelah terbit, penyedia jasa diberi tahu untuk melamar.",
+                    "Formulir sudah terisi dari jasa \"$t\"" + (state.packageName?.let { " paket $it" } ?: "") +
+                        ". Setelah terbit, penyedia jasa diberi tahu untuk melamar.",
                     modifier = Modifier.padding(top = 8.dp),
                 )
             } ?: TipCard(
@@ -142,6 +143,18 @@ fun PostTaskScreen(
                 "Jangan cantumkan nomor WhatsApp, telepon, atau kontak pribadi. Bayar dan konfirmasi lewat Serabut.in " +
                     "supaya dana tetap ditahan aman dan admin bisa membantu kalau ada masalah.",
             )
+
+            // ---------- form brief dari penyedia jasa ----------
+            if (state.briefQuestions.isNotEmpty()) {
+                FormSection("Brief dari penyedia jasa", "Wajib dijawab supaya penyedia jasa langsung paham kebutuhanmu.")
+                state.briefQuestions.forEachIndexed { i, q ->
+                    FieldLabel("${i + 1}. $q")
+                    FormTextField(
+                        state.briefAnswers.getOrElse(i) { "" }, { vm.onBriefAnswer(i, it) }, "Tulis jawabanmu",
+                        singleLine = false, minLines = 2, maxLength = 300,
+                    )
+                }
+            }
 
             // ---------- kategori ----------
             FormSection("Kategori", "Pilih yang paling dekat supaya tugasmu ketemu orang yang tepat.")

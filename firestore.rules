@@ -297,7 +297,11 @@ service cloud.firestore {
         && d.description is string && d.description.size() <= 1000
         && d.priceFrom is int && d.priceFrom >= 10000 && d.priceFrom <= 5000000
         && d.type in ['ONLINE', 'ONSITE']
-        && d.active is bool;
+        && d.active is bool
+        && d.get('packages', [1]) is list && d.get('packages', [1]).size() >= 1 && d.get('packages', [1]).size() <= 5
+        && d.get('briefQuestions', []) is list && d.get('briefQuestions', []).size() <= 5
+        && d.get('photoUrls', []) is list && d.get('photoUrls', []).size() <= 5
+        && d.get('prepNote', '') is string && d.get('prepNote', '').size() <= 500;
     }
     match /services/{serviceId} {
       allow read: if signedIn() && (resource.data.active == true || resource.data.ownerId == uid() || isAdmin());

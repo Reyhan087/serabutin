@@ -26,6 +26,8 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
     /** Diisi kalau tugas ini dibuat dari tombol "Pesan jasa". */
     private val serviceId: String? = savedState.get<String>("serviceId")?.takeIf { it.isNotBlank() }
     private var service: Service? = null
+    /** Indeks paket aktif yang dipilih di detail jasa. */
+    private val packageIndex: Int = savedState.get<Int>("pkg") ?: 0
     val config = AppConfig()
 
     private val _state = MutableStateFlow(PostTaskUiState(feePercent = config.serviceFeePercent))
@@ -42,17 +44,28 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
                 viewModelScope.launch {
                     val sv = runCatching { AppContainer.serviceRepository.get(id) }.getOrNull() ?: return@launch
                     service = sv
-                    // Isi formulir dari data jasa; pemesan tetap bisa mengubahnya.
+                    // Isi formulir dari paket yang dipilih; pemesan tetap bisa mengubahnya.
+                    val pkg = sv.activePackages.getOrNull(packageIndex) ?: sv.activePackages.firstOrNull()
+                    val desc = if (pkg == null) sv.description else buildString {
+                        append("Memesan paket ${pkg.name} dari jasa \"${sv.title}\".")
+                        if (pkg.description.isNotBlank()) append("\n${pkg.description}")
+                        if (pkg.includes.isNotEmpty()) append("\nTermasuk: ${pkg.includes.joinToString(", ")}")
+                        if (pkg.estimate.isNotBlank()) append("\nEstimasi pengerjaan: ${pkg.estimate}")
+                        pkg.revisions?.let { append("\nRevisi: $it kali") }
+                    }
                     _state.update {
                         it.copy(
-                            title = sv.title,
-                            description = sv.description,
+                            title = (if (pkg == null) sv.title else "${sv.title} (${pkg.name})").take(80),
+                            description = desc.take(1000),
                             category = sv.category,
                             type = sv.type,
-                            payInput = sv.priceFrom.toString(),
+                            payInput = (pkg?.price ?: sv.priceFrom).toString(),
                             address = if (sv.type == TaskType.ONSITE) sv.area else it.address,
                             serviceTitle = sv.title,
                             serviceOwnerName = sv.ownerName,
+                            packageName = pkg?.name,
+                            briefQuestions = sv.briefQuestions,
+                            briefAnswers = sv.briefQuestions.map { "" },
                         )
                     }
                 }
@@ -74,6 +87,9 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
     fun onPay(v: String) = _state.update { it.copy(payInput = v.filter(Char::isDigit).take(8), error = null) }
     fun onStartAt(millis: Long) = _state.update { it.copy(startAt = millis, error = null) }
     fun onDuration(min: Int) = _state.update { it.copy(durationMin = min, error = null) }
+    fun onBriefAnswer(index: Int, v: String) = _state.update { s ->
+        s.copy(briefAnswers = s.briefAnswers.mapIndexed { i, a -> if (i == index) v.take(300) else a }, error = null)
+    }
     fun onAgree(v: Boolean) = _state.update { it.copy(agreed = v, error = null) }
     fun addPhotos(uris: List<Uri>) = _state.update { it.copy(photos = (it.photos + uris).distinct().take(MAX_PHOTOS), error = null) }
     fun removePhoto(uri: Uri) = _state.update { it.copy(photos = it.photos - uri) }
@@ -81,6 +97,7 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
     /** Hal pertama yang belum lengkap (null = siap terbit). Dipakai untuk menonaktifkan tombol. */
     fun missing(s: PostTaskUiState): String? =
         (0..2).firstNotNullOfOrNull { validate(s.copy(step = it)) }
+            ?: s.briefAnswers.indexOfFirst { it.trim().length < 2 }.takeIf { it >= 0 }?.let { "Jawab pertanyaan brief ke-${it + 1}" }
             ?: if (!s.agreed) "Centang persetujuan di bagian bawah" else null
 
     /** Formulir satu halaman: cek semua bagian, lalu terbitkan. */
@@ -157,9 +174,11 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
                 urls += url
             }
             _state.update { it.copy(progress = null) }
+            // Jawaban form brief ditempel di deskripsi supaya penggarap langsung membacanya.
+            val brief = s.briefQuestions.zip(s.briefAnswers).joinToString("\n\n") { (q, a) -> "$q\n- ${a.trim()}" }
             val input = NewTask(
                 title = s.title.trim(),
-                description = s.description.trim(),
+                description = if (brief.isEmpty()) s.description.trim() else "${s.description.trim()}\n\nJawaban brief:\n$brief",
                 category = s.category,
                 type = s.type,
                 pay = s.pay,

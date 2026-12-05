@@ -12,6 +12,7 @@ object Routes {
     const val BROWSE = "browse"        // Cari tugas
     const val MY_TASKS = "my_tasks"    // Aktivitas (S-09 Tugas Saya)
     const val WALLET = "wallet"        // S-14 Dompet
+    const val CREATE = "create"        // tombol +: pilih Pasang tugas / Tawarkan jasa
 
     const val MY_LIST = "my_list/{section}?filter={filter}"   // daftar satu bagian Aktivitas
     fun myList(section: String, filter: Int = 0) = "my_list/$section?filter=$filter"
@@ -20,8 +21,8 @@ object Routes {
 
     const val TASK_DETAIL = "task/{taskId}"   // S-07
     const val POST_TASK = "post_task"         // S-16 (navigasi biasa)
-    const val POST_TASK_PATTERN = "post_task?serviceId={serviceId}" // + dari "Pesan jasa"
-    fun orderService(serviceId: String) = "post_task?serviceId=$serviceId"
+    const val POST_TASK_PATTERN = "post_task?serviceId={serviceId}&pkg={pkg}" // + dari "Pesan jasa" (pkg = indeks paket)
+    fun orderService(serviceId: String, pkg: Int = 0) = "post_task?serviceId=$serviceId&pkg=$pkg"
 
     // Jasa
     const val SERVICE_DETAIL = "service/{serviceId}"

@@ -26,6 +26,9 @@ data class PostTaskUiState(
     // Dari "Pesan jasa"
     val serviceTitle: String? = null,
     val serviceOwnerName: String? = null,
+    val packageName: String? = null,
+    val briefQuestions: List<String> = emptyList(),   // pertanyaan dari penyedia jasa
+    val briefAnswers: List<String> = emptyList(),
     val agreed: Boolean = false,
     val photos: List<android.net.Uri> = emptyList(),   // foto lampiran (opsional)
     val progress: String? = null,

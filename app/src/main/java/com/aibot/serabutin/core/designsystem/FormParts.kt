@@ -46,7 +46,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.material.icons.outlined.Add
 import com.aibot.serabutin.ui.theme.Sky50
 
 // Komponen formulir bersama (Pasang tugas, Tawarkan jasa).
@@ -109,12 +115,12 @@ fun FormSection(title: String, subtitle: String? = null) {
 }
 
 @Composable
-fun FieldLabel(text: String) {
+fun FieldLabel(text: String, inset: Dp = ScreenPadding) {
     Text(
         text,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = ScreenPadding).padding(top = 16.dp, bottom = 8.dp),
+        modifier = Modifier.padding(horizontal = inset).padding(top = 16.dp, bottom = 8.dp),
     )
 }
 
@@ -131,8 +137,10 @@ fun FormTextField(
     number: Boolean = false,
     prefix: String? = null,
     helper: String? = null,
+    inset: Dp = ScreenPadding,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
-    Column(modifier.fillMaxWidth().padding(horizontal = ScreenPadding)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = inset)) {
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
@@ -141,6 +149,7 @@ fun FormTextField(
             minLines = minLines,
             prefix = prefix?.let { p -> { Text("$p ", color = MaterialTheme.colorScheme.onSurfaceVariant) } },
             keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
+            trailingIcon = trailing,
             shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 unfocusedContainerColor = Color.White,
@@ -301,5 +310,31 @@ fun BottomActionBar(note: String?, label: String, onClick: () -> Unit, enabled: 
             contentPadding = PaddingValues(vertical = 16.dp),
             modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 10.dp).height(56.dp),
         ) { Text(label, style = MaterialTheme.typography.titleSmall) }
+    }
+}
+
+/** Tombol bergaris putus-putus, mis. "+ Tambah paket". */
+@Composable
+fun DashedButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .drawBehind {
+                drawRoundRect(
+                    color = color,
+                    cornerRadius = CornerRadius(16.dp.toPx()),
+                    style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))),
+                )
+            }
+            .clickable(enabled = enabled, onClick = onClick),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Add, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = color)
     }
 }

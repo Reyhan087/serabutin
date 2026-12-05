@@ -154,4 +154,25 @@ data class Service(
     val area: String = "",
     val active: Boolean = true,
     val createdAt: Long = 0,
+    /** Paket harga (1..5). priceFrom = harga paket aktif termurah. */
+    val packages: List<ServicePackage> = emptyList(),
+    /** Pertanyaan yang wajib dijawab pemesan sebelum memesan (maks. 5). */
+    val briefQuestions: List<String> = emptyList(),
+    /** Yang perlu disiapkan pemesan. */
+    val prepNote: String = "",
+    /** Foto portofolio (maks. 5). */
+    val photoUrls: List<String> = emptyList(),
+) {
+    val activePackages: List<ServicePackage> get() = packages.filter { it.active }
+}
+
+/** Satu paket harga di dalam jasa. */
+data class ServicePackage(
+    val name: String = "",
+    val description: String = "",
+    val price: Long = 0,
+    val estimate: String = "",
+    val revisions: Int? = null,
+    val includes: List<String> = emptyList(),
+    val active: Boolean = true,
 )

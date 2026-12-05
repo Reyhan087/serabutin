@@ -62,6 +62,7 @@ import com.aibot.serabutin.feature.auth.LoginScreen
 import com.aibot.serabutin.feature.auth.SplashScreen
 import com.aibot.serabutin.feature.auth.StartDestination
 import com.aibot.serabutin.feature.mytasks.ActivityScreen
+import com.aibot.serabutin.feature.create.CreateChooserScreen
 import com.aibot.serabutin.feature.services.HUB_LISTING
 import com.aibot.serabutin.feature.services.HUB_ORDERS
 import com.aibot.serabutin.feature.services.ServicesHubScreen
@@ -165,6 +166,7 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                     nav.popBackStack()
                     if (nav.currentDestination?.route == Routes.MAIN) nav.navigate(Routes.servicesHub(HUB_LISTING))
                 },
+                onPostTask = { nav.navigate(Routes.POST_TASK) { popUpTo(Routes.SERVICE_FORM) { inclusive = true } } },
             )
         }
         composable(
@@ -173,7 +175,7 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
         ) {
             ServiceDetailScreen(
                 onBack = { nav.popBackStack() },
-                onOrder = { id -> nav.navigate(Routes.orderService(id)) },
+                onOrder = { id, pkg -> nav.navigate(Routes.orderService(id, pkg)) },
                 onEdit = { id -> nav.navigate(Routes.serviceForm(id)) },
             )
         }
@@ -210,7 +212,10 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
         }
         composable(
             Routes.POST_TASK_PATTERN,
-            arguments = listOf(navArgument("serviceId") { type = NavType.StringType; nullable = true; defaultValue = null }),
+            arguments = listOf(
+                navArgument("serviceId") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("pkg") { type = NavType.IntType; defaultValue = 0 },
+            ),
         ) {
             // Tab yang dibuka saat kembali ke layar utama (bisa datang dari Beranda atau dari detail jasa).
             fun openTabOnMain(tab: String) =
@@ -328,7 +333,7 @@ private fun MainScreen(
             onTabOpened()
         }
     }
-    Scaffold(bottomBar = { BottomBar(tabNav, onPostTask) }, containerColor = Color.Transparent) { padding ->
+    Scaffold(bottomBar = { BottomBar(tabNav) }, containerColor = Color.Transparent) { padding ->
         NavHost(tabNav, startDestination = Routes.HOME, modifier = Modifier.padding(padding)) {
             composable(Routes.HOME) {
                 TaskFeedScreen(
@@ -363,6 +368,7 @@ private fun MainScreen(
                 )
             }
             composable(Routes.WALLET) { WalletScreen() }
+            composable(Routes.CREATE) { CreateChooserScreen(onPostTask = onPostTask, onOfferService = onOfferService) }
         }
     }
 }
@@ -379,14 +385,14 @@ private fun NavHostController.navigateToTab(route: String) = navigate(route) {
  * Bar sengaja tidak memakai Surface (yang memotong isi) supaya FAB yang terangkat tidak terpotong.
  */
 @Composable
-private fun BottomBar(nav: NavHostController, onPostTask: () -> Unit) {
+private fun BottomBar(nav: NavHostController) {
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
     Column(Modifier.fillMaxWidth().background(Color.White)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
         Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
             TABS.forEachIndexed { index, tab ->
-                if (index == 2) PostFab(onPostTask)
+                if (index == 2) PostFab(selected = current == Routes.CREATE) { nav.navigateToTab(Routes.CREATE) }
                 val selected = current == tab.route
                 val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 NavItem(label = tab.label, onClick = { nav.navigateToTab(tab.route) }, color = color) {
@@ -398,7 +404,7 @@ private fun BottomBar(nav: NavHostController, onPostTask: () -> Unit) {
 }
 
 @Composable
-private fun RowScope.PostFab(onClick: () -> Unit) {
+private fun RowScope.PostFab(selected: Boolean, onClick: () -> Unit) {
     Box(Modifier.weight(1f).fillMaxHeight()) {
         Surface(
             onClick = onClick,
@@ -409,16 +415,16 @@ private fun RowScope.PostFab(onClick: () -> Unit) {
                 .align(Alignment.TopCenter)
                 .offset(y = (-10).dp)
                 .size(50.dp)
-                .semantics { contentDescription = "Pasang tugas" },
+                .semantics { contentDescription = "Buat tugas atau jasa" },
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
             }
         }
         Text(
-            "Pasang",
+            "Buat",
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 42.dp),
         )
     }
