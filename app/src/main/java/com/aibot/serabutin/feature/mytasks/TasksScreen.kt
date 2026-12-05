@@ -30,7 +30,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.aibot.serabutin.core.designsystem.ActiveFilterChips
 import com.aibot.serabutin.core.designsystem.BrowseCard
+import com.aibot.serabutin.core.designsystem.categoryStyle
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.aibot.serabutin.core.designsystem.CategoryTabs
 import com.aibot.serabutin.core.designsystem.ScreenPadding
 import com.aibot.serabutin.core.designsystem.SearchBar
@@ -52,6 +55,7 @@ data class TasksRequest(
     val category: String? = null,
     val segment: Int = 0,        // 0 = Tugas, 1 = Jasa
     val openFilter: Boolean = false,
+    val allCategories: Boolean = false,   // "Lihat semua" di Beranda: buka tab kategori Semua
     val id: Long = System.nanoTime(),
 )
 
@@ -84,6 +88,15 @@ fun TasksScreen(
     LaunchedEffect(request?.id) {
         val r = request ?: return@LaunchedEffect
         segment = r.segment
+        if (r.allCategories) {
+            feed.selectTab(null)
+            feed.applyFilter(null, feed.state.value.filter.type)
+        }
+        // Dari kategori Beranda: kategori langsung diterapkan sebagai filter (tombol Filter menyala + chip).
+        if (r.category != null) {
+            if (r.segment == 0) feed.applyFilter(r.category, feed.state.value.filter.type)
+            else services.applyFilter(r.category, services.state.value.type)
+        }
         if (r.openFilter) {
             sheetCategory = r.category
             showFilter = true
@@ -110,7 +123,7 @@ fun TasksScreen(
                 ServiceBrowse(
                     onOpenService = onOpenService,
                     onOpenSort = { showSort = true },
-                    onOpenFilter = { sheetCategory = sv.category; showFilter = true },
+                    onOpenFilter = { sheetCategory = if (sv.categoryFromFilter) sv.category else null; showFilter = true },
                     vm = services,
                 )
             } else {
@@ -118,7 +131,7 @@ fun TasksScreen(
                     feed = feed,
                     onOpenTask = onOpenTask,
                     onOpenSort = { showSort = true },
-                    onOpenFilter = { sheetCategory = f.category; showFilter = true },
+                    onOpenFilter = { sheetCategory = if (f.categoryFromFilter) f.category else null; showFilter = true },
                 )
             }
         }
@@ -165,16 +178,26 @@ private fun BrowseTasks(feed: TaskFeedViewModel, onOpenTask: (String) -> Unit, o
     val state by feed.state.collectAsState()
     val f = state.filter
     val side = Modifier.padding(horizontal = ScreenPadding)
-    // Kategori sudah terlihat di tab, jadi angka di tombol Filter hanya menghitung jenis tugas.
-    val filterCount = if (f.type != null) 1 else 0
 
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { CategoryTabs(feed.config.categories, f.category, { feed.applyFilter(it, f.type) }) }
-        item { SortFilterRow(if (f.sort == BrowseSort.NEWEST) "Urutkan" else f.sort.taskLabel, onOpenSort, filterCount, onOpenFilter) }
+        item { CategoryTabs(feed.config.categories, f.category, feed::selectTab, highlight = !f.categoryFromFilter) }
+        item { SortFilterRow(if (f.sort == BrowseSort.NEWEST) "Urutkan" else f.sort.taskLabel, onOpenSort, f.filterCount, onOpenFilter) }
+        if (f.filterCount > 0) {
+            item {
+                ActiveFilterChips(
+                    activeChips(
+                        category = f.category.takeIf { f.categoryFromFilter },
+                        type = f.type,
+                        onClearCategory = { feed.applyFilter(null, f.type) },
+                        onClearType = { feed.applyFilter(f.category.takeIf { f.categoryFromFilter }, null) },
+                    ),
+                )
+            }
+        }
         item {
             Text(
                 "${state.tasks?.size ?: 0} tugas terbuka",
@@ -214,4 +237,15 @@ private fun TaskBrowseCard(task: Task, onClick: () -> Unit) {
         verified = task.posterLevel >= 2,
         onClick = onClick,
     )
+}
+
+/** Chip filter aktif: kategori dari Filter/Beranda (dengan ikonnya) dan jenis Online/Tatap muka. */
+internal fun activeChips(
+    category: String?,
+    type: TaskType?,
+    onClearCategory: () -> Unit,
+    onClearType: () -> Unit,
+): List<Triple<String, ImageVector?, () -> Unit>> = buildList {
+    if (category != null) add(Triple(category, categoryStyle(category).icon, onClearCategory))
+    if (type != null) add(Triple(if (type == TaskType.ONLINE) "Online" else "Tatap muka", null, onClearType))
 }

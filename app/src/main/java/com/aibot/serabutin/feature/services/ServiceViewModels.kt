@@ -27,8 +27,11 @@ data class ServiceListState(
     val category: String? = null,
     val type: TaskType? = null,
     val sort: BrowseSort = BrowseSort.NEWEST,
+    val categoryFromFilter: Boolean = false,
     val error: String? = null,
 ) {
+    val filterCount: Int get() = (if (categoryFromFilter && category != null) 1 else 0) + (if (type != null) 1 else 0)
+
     val filtered: List<Service>? get() = all?.filter { s ->
         (category == null || s.category == category) &&
             (type == null || s.type == type) &&
@@ -57,9 +60,15 @@ class ServiceListViewModel : ViewModel() {
     }
 
     fun setQuery(q: String) = _state.update { it.copy(query = q) }
-    fun setCategory(c: String?) = _state.update { it.copy(category = c) }
+    fun setCategory(c: String?) = _state.update { it.copy(category = c, categoryFromFilter = false) }
     fun setSort(v: BrowseSort) = _state.update { it.copy(sort = v) }
-    fun applyFilter(c: String?, t: TaskType?) = _state.update { it.copy(category = c, type = t) }
+    fun applyFilter(c: String?, t: TaskType?) = _state.update {
+        when {
+            c != null -> it.copy(category = c, categoryFromFilter = true, type = t)
+            it.categoryFromFilter -> it.copy(category = null, categoryFromFilter = false, type = t)
+            else -> it.copy(type = t)
+        }
+    }
 }
 
 // ------------------------------------------------------------------ jasa saya

@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PersonOutline
@@ -55,7 +56,13 @@ import com.aibot.serabutin.ui.theme.Sky50
 
 /** Tab kategori yang bisa digeser: teks + garis bawah pada yang terpilih. */
 @Composable
-fun CategoryTabs(categories: List<String>, selected: String?, onSelect: (String?) -> Unit, modifier: Modifier = Modifier) {
+fun CategoryTabs(
+    categories: List<String>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+    highlight: Boolean = true,   // false = kategori dipilih lewat Filter, tidak ada tab yang bergaris
+) {
     val tabs = listOf<String?>(null) + categories
     LazyRow(
         contentPadding = PaddingValues(horizontal = ScreenPadding),
@@ -63,7 +70,7 @@ fun CategoryTabs(categories: List<String>, selected: String?, onSelect: (String?
         modifier = modifier,
     ) {
         items(tabs, key = { it ?: "__all" }) { c ->
-            val sel = selected == c
+            val sel = highlight && selected == c
             Column(
                 Modifier.width(IntrinsicSize.Max).clickable { onSelect(c) }.padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -91,7 +98,7 @@ fun SortFilterRow(sortLabel: String, onSort: () -> Unit, filterCount: Int, onFil
         PillButton(Icons.AutoMirrored.Outlined.Sort, sortLabel, active = false, onClick = onSort)
         PillButton(
             Icons.Outlined.Tune,
-            if (filterCount > 0) "Filter · $filterCount" else "Filter",
+            if (filterCount > 0) "Filter ($filterCount)" else "Filter",
             active = filterCount > 0,
             onClick = onFilter,
         )
@@ -112,6 +119,37 @@ private fun PillButton(icon: ImageVector, label: String, active: Boolean, onClic
             Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(label, style = MaterialTheme.typography.labelLarge, color = fg)
+        }
+    }
+}
+
+/** Chip filter aktif di bawah Urutkan/Filter: ikon opsional, label, tombol x untuk menghapus. */
+@Composable
+fun ActiveFilterChips(chips: List<Triple<String, ImageVector?, () -> Unit>>, modifier: Modifier = Modifier) {
+    if (chips.isEmpty()) return
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = ScreenPadding),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier,
+    ) {
+        items(chips, key = { it.first }) { (label, icon, onRemove) ->
+            Surface(
+                onClick = onRemove,
+                shape = CircleShape,
+                color = Color.White,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.height(40.dp),
+            ) {
+                Row(Modifier.padding(start = 14.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (icon != null) {
+                        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(label, style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Outlined.Close, contentDescription = "Hapus filter $label", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                }
+            }
         }
     }
 }

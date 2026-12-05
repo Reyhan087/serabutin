@@ -189,7 +189,7 @@ private fun PromoCard(slide: PromoSlide, onCta: () -> Unit) {
 
 /** Titik halaman: aktif = kapsul biru, lainnya titik abu muda. */
 @Composable
-private fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
+internal fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
     Row(
         modifier.semantics { contentDescription = "Slide ${current + 1} dari $count" },
         horizontalArrangement = Arrangement.spacedBy(6.dp),

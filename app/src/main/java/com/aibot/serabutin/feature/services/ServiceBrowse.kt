@@ -18,7 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.aibot.serabutin.core.designsystem.ActiveFilterChips
 import com.aibot.serabutin.core.designsystem.BrowseCard
+import com.aibot.serabutin.feature.mytasks.activeChips
 import com.aibot.serabutin.core.designsystem.CategoryTabs
 import com.aibot.serabutin.core.designsystem.ScreenPadding
 import com.aibot.serabutin.core.designsystem.SortFilterRow
@@ -42,8 +44,20 @@ fun ServiceBrowse(
         contentPadding = PaddingValues(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { CategoryTabs(vm.config.categories, state.category, vm::setCategory) }
-        item { SortFilterRow(if (state.sort == BrowseSort.NEWEST) "Urutkan" else state.sort.serviceLabel, onOpenSort, if (state.type != null) 1 else 0, onOpenFilter) }
+        item { CategoryTabs(vm.config.categories, state.category, vm::setCategory, highlight = !state.categoryFromFilter) }
+        item { SortFilterRow(if (state.sort == BrowseSort.NEWEST) "Urutkan" else state.sort.serviceLabel, onOpenSort, state.filterCount, onOpenFilter) }
+        if (state.filterCount > 0) {
+            item {
+                ActiveFilterChips(
+                    activeChips(
+                        category = state.category.takeIf { state.categoryFromFilter },
+                        type = state.type,
+                        onClearCategory = { vm.applyFilter(null, state.type) },
+                        onClearType = { vm.applyFilter(state.category.takeIf { state.categoryFromFilter }, null) },
+                    ),
+                )
+            }
+        }
         val list = state.filtered
         item {
             Text(

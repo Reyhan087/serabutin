@@ -343,7 +343,11 @@ private fun MainScreen(
                     onPostTask = onPostTask,
                     onOpenProfile = onOpenProfile,
                     onOpenCategory = { c ->
-                        tasksRequest = TasksRequest(category = c, openFilter = true)
+                        tasksRequest = TasksRequest(category = c)
+                        tabNav.navigateToTab(Routes.BROWSE)
+                    },
+                    onSeeAllCategories = {
+                        tasksRequest = TasksRequest(allCategories = true)
                         tabNav.navigateToTab(Routes.BROWSE)
                     },
                 )

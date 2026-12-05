@@ -30,7 +30,11 @@ data class FeedFilter(
     val category: String? = null,
     val type: TaskType? = null,
     val sort: BrowseSort = BrowseSort.NEWEST,
-)
+    /** true = kategori dipilih lewat Filter/Beranda (tampil sebagai chip), false = lewat tab kategori. */
+    val categoryFromFilter: Boolean = false,
+) {
+    val filterCount: Int get() = (if (categoryFromFilter && category != null) 1 else 0) + (if (type != null) 1 else 0)
+}
 
 data class TaskFeedUiState(
     val me: User? = null,
@@ -123,8 +127,21 @@ class TaskFeedViewModel : ViewModel() {
     fun setType(t: TaskType?) { filter.value = filter.value.copy(type = t) }
     fun clearFilter() { filter.value = FeedFilter() }
 
-    /** Terapkan pilihan dari bottom sheet Filter (kata kunci pencarian tidak diubah). */
+    /**
+     * Terapkan pilihan dari bottom sheet Filter atau kategori Beranda (kata kunci tidak diubah).
+     * Kategori dari Filter tampil sebagai chip; kalau Filter tanpa kategori, kategori dari tab tetap dipakai.
+     */
     fun applyFilter(category: String?, type: TaskType?) {
-        filter.value = filter.value.copy(category = category, type = type)
+        val f = filter.value
+        filter.value = when {
+            category != null -> f.copy(category = category, categoryFromFilter = true, type = type)
+            f.categoryFromFilter -> f.copy(category = null, categoryFromFilter = false, type = type)
+            else -> f.copy(type = type)
+        }
+    }
+
+    /** Pilih kategori dari tab (garis bawah), bukan dari Filter. */
+    fun selectTab(category: String?) {
+        filter.value = filter.value.copy(category = category, categoryFromFilter = false)
     }
 }

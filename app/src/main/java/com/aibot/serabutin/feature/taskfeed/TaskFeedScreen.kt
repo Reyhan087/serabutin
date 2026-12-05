@@ -26,6 +26,8 @@ import com.aibot.serabutin.ui.theme.Sky100
 import com.aibot.serabutin.ui.theme.Sky200
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -118,6 +120,7 @@ fun TaskFeedScreen(
     onPostTask: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenCategory: (String) -> Unit,
+    onSeeAllCategories: () -> Unit = {},
     viewModel: TaskFeedViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -197,11 +200,13 @@ fun TaskFeedScreen(
             SectionHeader(
                 "Kategori",
                 side.padding(top = 24.dp),
+                action = "Lihat semua",
+                onAction = onSeeAllCategories,
                 accent = true,
             )
         }
-        // Kategori = pintu masuk ke tab Cari (filter dibuka dengan kategori ini terpilih).
-        item { CategoryGrid(viewModel.config.categories, null, onOpenCategory, side.padding(top = 4.dp)) }
+        // Kategori = pintu masuk ke tab Cari (kategori langsung jadi filter). Dua halaman, digeser, dengan titik.
+        item { CategoryPager(viewModel.config.categories, onOpenCategory, Modifier.padding(top = 4.dp)) }
 
         // ---------- peluang buat kamu ----------
         if (!state.isFiltering) {
@@ -362,14 +367,41 @@ private fun BalanceStrip(available: Long?, held: Long, onOpenWallet: () -> Unit,
 
 // ================================================================ kategori
 
-/** Grid 4 kolom: wadah ikon seragam 52dp + label satu baris. Satu warna aksen untuk semua kategori. */
+/**
+ * Kategori dalam halaman yang bisa digeser: tiap halaman 2 baris x 4 kolom.
+ * Halaman berikutnya sedikit mengintip di kanan dan ada titik di bawah, supaya pengguna tahu bisa digeser.
+ */
 @Composable
-private fun CategoryGrid(categories: List<String>, selected: String?, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun CategoryPager(categories: List<String>, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+    val pages = categories.chunked(CATEGORIES_PER_PAGE)
+    val pager = rememberPagerState(pageCount = { pages.size })
+    Column(modifier.fillMaxWidth()) {
+        HorizontalPager(
+            state = pager,
+            contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding + 28.dp),
+            pageSpacing = 12.dp,
+            verticalAlignment = Alignment.Top,
+            modifier = Modifier.fillMaxWidth(),
+        ) { page ->
+            CategoryGrid(pages[page], onPick)
+        }
+        if (pages.size > 1) {
+            Spacer(Modifier.height(8.dp))
+            PagerDots(count = pages.size, current = pager.currentPage, modifier = Modifier.align(Alignment.CenterHorizontally))
+        }
+    }
+}
+
+private const val CATEGORIES_PER_PAGE = 8
+
+/** Grid 4 kolom: wadah ikon seragam + label satu baris. Selalu 2 baris supaya tinggi halaman sama. */
+@Composable
+private fun CategoryGrid(categories: List<String>, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        categories.chunked(4).forEach { row ->
+        val rows = categories.chunked(4)
+        rows.forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { c ->
-                    val isSel = selected == c
                     Column(
                         Modifier
                             .weight(1f)
@@ -378,12 +410,12 @@ private fun CategoryGrid(categories: List<String>, selected: String?, onPick: (S
                             .padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        IconWell(categoryStyle(c).icon, size = 56.dp, selected = isSel, soft = true, radius = 22.dp)
+                        IconWell(categoryStyle(c).icon, size = 52.dp, selected = false, soft = true, radius = 20.dp)
                         Spacer(Modifier.height(8.dp))
                         Text(
                             categoryShortName(c),
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -394,8 +426,12 @@ private fun CategoryGrid(categories: List<String>, selected: String?, onPick: (S
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+        // Halaman terakhir yang hanya 1 baris tetap setinggi 2 baris.
+        if (rows.size == 1) Spacer(Modifier.height(CATEGORY_ROW_HEIGHT))
     }
 }
+
+private val CATEGORY_ROW_HEIGHT = 92.dp
 
 // ================================================================ penggarap teraktif
 
