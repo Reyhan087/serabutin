@@ -9,9 +9,11 @@ object Routes {
 
     // Tab di bottom bar
     const val HOME = "home"            // S-06 Beranda Tugas
-    const val MY_TASKS = "my_tasks"    // S-09 Tugas Saya
+    const val BROWSE = "browse"        // Cari tugas
+    const val MY_TASKS = "my_tasks"    // Aktivitas (S-09 Tugas Saya)
     const val WALLET = "wallet"        // S-14 Dompet
-    const val PROFILE = "profile"
+
+    const val PROFILE = "profile"      // layar penuh, dibuka dari tombol profil di Beranda
 
     const val TASK_DETAIL = "task/{taskId}"   // S-07
     const val POST_TASK = "post_task"         // S-16

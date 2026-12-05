@@ -58,7 +58,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Isi segmen "Tugas saya": tugas yang saya pasang dan yang saya kerjakan. */
+/** Isi tab Aktivitas: tugas yang saya pasang (pemberi tugas) dan yang saya kerjakan (penggarap). */
 @Composable
 fun MyTasksContent(
     onOpenApplicants: (String) -> Unit,
@@ -89,7 +89,7 @@ fun MyTasksContent(
             }
         }
 
-        item { SectionHeader("Yang saya pasang", side) }
+        item { SectionHeader("Sebagai pemberi tugas", side) }
         val posted = state.posted
         when {
             posted == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
@@ -113,9 +113,9 @@ fun MyTasksContent(
             }
         }
 
-        item { SectionHeader("Yang saya kerjakan", side.padding(top = 24.dp)) }
+        item { SectionHeader("Sebagai penggarap", side.padding(top = 24.dp)) }
         if (state.working.isEmpty()) {
-            item { EmptyText("Belum ada. Lamar tugas di Beranda, tugas yang kamu dapatkan muncul di sini.", side) }
+            item { EmptyText("Belum ada. Lamar tugas di tab Cari, tugas yang kamu dapatkan muncul di sini.", side) }
         } else {
             item { Hairline(side) }
             items(state.working, key = { "w-" + it.id }) { task ->

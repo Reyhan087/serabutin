@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.aibot.serabutin.core.designsystem.Hairline
 import com.aibot.serabutin.core.designsystem.IconWell
 import com.aibot.serabutin.core.designsystem.ListRow
+import com.aibot.serabutin.core.designsystem.BackButton
 import com.aibot.serabutin.core.designsystem.PageHeader
 import com.aibot.serabutin.core.designsystem.ScreenPadding
 import com.aibot.serabutin.core.designsystem.SectionHeader
@@ -32,6 +33,7 @@ import com.aibot.serabutin.ui.theme.StatusProblem
 import com.aibot.serabutin.ui.theme.StatusProgress
 import com.aibot.serabutin.ui.theme.StatusReview
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -84,6 +86,7 @@ class ProfileViewModel : ViewModel() {
 
 @Composable
 fun ProfileScreen(
+    onBack: () -> Unit,
     onLoggedOut: () -> Unit,
     onOpenVerification: () -> Unit,
     onOpenAdmin: () -> Unit,
@@ -98,6 +101,7 @@ fun ProfileScreen(
     val divider = @Composable { Hairline(Modifier.padding(end = ScreenPadding), inset = ScreenPadding + 50.dp) }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Box(Modifier.padding(start = 12.dp, top = 8.dp)) { BackButton(onClick = onBack) }
         PageHeader("Profil")
         val u = user
         if (u == null) {

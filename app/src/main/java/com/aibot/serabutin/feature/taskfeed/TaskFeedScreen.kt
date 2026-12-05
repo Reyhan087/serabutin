@@ -200,7 +200,7 @@ fun TaskFeedScreen(
                 accent = true,
             )
         }
-        // Kategori = pintu masuk ke halaman Tugas (filter dibuka dengan kategori ini terpilih).
+        // Kategori = pintu masuk ke tab Cari (filter dibuka dengan kategori ini terpilih).
         item { CategoryGrid(viewModel.config.categories, null, onOpenCategory, side.padding(top = 4.dp)) }
 
         // ---------- peluang buat kamu ----------
@@ -304,28 +304,25 @@ private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_
 @Composable
 private fun TopBar(name: String, photoUrl: String?, onOpenProfile: () -> Unit, onOpenNotifications: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(start = ScreenPadding, end = ScreenPadding - 12.dp, top = 12.dp, bottom = 2.dp),
+        Modifier.fillMaxWidth().padding(start = ScreenPadding, end = ScreenPadding - 4.dp, top = 12.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onOpenProfile),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            // cincin putih tipis agar avatar terpisah dari latar biru
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .shadow(2.dp, CircleShape, ambientColor = Sky200, spotColor = Sky200)
-                    .background(Color.White, CircleShape)
-                    .padding(2.dp),
-            ) { Avatar(name = name, photoUrl = photoUrl, size = 40) }
-            Column(Modifier.weight(1f)) {
-                Text(greeting(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+        Column(Modifier.weight(1f)) {
+            Text(greeting(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         NotificationBell(onClick = onOpenNotifications)
+        Spacer(Modifier.width(4.dp))
+        // Tombol Profil: foto/inisial pengguna di kanan atas (cincin putih agar terpisah dari latar biru)
+        Box(
+            Modifier
+                .size(40.dp)
+                .shadow(2.dp, CircleShape, ambientColor = Sky200, spotColor = Sky200)
+                .background(Color.White, CircleShape)
+                .clip(CircleShape)
+                .clickable(onClick = onOpenProfile, onClickLabel = "Buka profil")
+                .padding(2.dp),
+        ) { Avatar(name = name, photoUrl = photoUrl, size = 36) }
     }
 }
 
@@ -454,7 +451,7 @@ internal val GUIDES = listOf(
             "Cari tugas di Beranda, pakai kolom cari atau kategori.",
             "Buka tugasnya, baca detail dan bayaranmu (sudah dipotong biaya 5%).",
             "Tekan Lamar dan tulis pesan singkat ke pemberi tugas.",
-            "Kalau kamu dipilih, tugasnya muncul di tab Tugas.",
+            "Kalau kamu dipilih, tugasnya muncul di tab Aktivitas.",
             "Kerjakan, lalu kirim bukti (foto dan catatan).",
             "Setelah disetujui, bayaran masuk ke Dompet.",
         ),

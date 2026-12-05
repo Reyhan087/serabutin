@@ -16,10 +16,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -61,8 +61,7 @@ import com.aibot.serabutin.feature.auth.CompleteProfileScreen
 import com.aibot.serabutin.feature.auth.LoginScreen
 import com.aibot.serabutin.feature.auth.SplashScreen
 import com.aibot.serabutin.feature.auth.StartDestination
-import com.aibot.serabutin.feature.mytasks.SEGMENT_BROWSE
-import com.aibot.serabutin.feature.mytasks.SEGMENT_MINE
+import com.aibot.serabutin.feature.mytasks.ActivityScreen
 import com.aibot.serabutin.feature.mytasks.TasksRequest
 import com.aibot.serabutin.feature.mytasks.TasksScreen
 import androidx.compose.runtime.mutableStateOf
@@ -117,13 +116,19 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 onOpenTask = { id -> nav.navigate(Routes.taskDetail(id)) },
                 onOpenApplicants = { id -> nav.navigate(Routes.applicants(id)) },
                 onOpenProgress = { id -> nav.navigate(Routes.progress(id)) },
-                onOpenVerification = { nav.navigate(Routes.VERIFICATION) },
-                onOpenAdmin = { nav.navigate(Routes.ADMIN_HOME) },
                 onOpenNotifications = { nav.navigate(Routes.NOTIFICATIONS) },
-                onEditProfile = { nav.navigate(Routes.EDIT_PROFILE) },
+                onOpenProfile = { nav.navigate(Routes.PROFILE) },
+            )
+        }
+        composable(Routes.PROFILE) {
+            ProfileScreen(
+                onBack = { nav.popBackStack() },
                 onLoggedOut = {
                     nav.navigate(Routes.LOGIN) { popUpTo(Routes.MAIN) { inclusive = true } }
                 },
+                onOpenVerification = { nav.navigate(Routes.VERIFICATION) },
+                onOpenAdmin = { nav.navigate(Routes.ADMIN_HOME) },
+                onEditProfile = { nav.navigate(Routes.EDIT_PROFILE) },
             )
         }
         composable(Routes.POST_TASK) {
@@ -194,9 +199,9 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 
 private val TABS = listOf(
     Tab(Routes.HOME, "Beranda", Icons.Outlined.Home, Icons.Filled.Home),
-    Tab(Routes.MY_TASKS, "Tugas", Icons.AutoMirrored.Outlined.Assignment, Icons.AutoMirrored.Filled.Assignment),
+    Tab(Routes.BROWSE, "Cari", Icons.Outlined.Search, Icons.Filled.Search),
+    Tab(Routes.MY_TASKS, "Aktivitas", Icons.AutoMirrored.Outlined.Assignment, Icons.AutoMirrored.Filled.Assignment),
     Tab(Routes.WALLET, "Dompet", Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet),
-    Tab(Routes.PROFILE, "Profil", Icons.Outlined.Person, Icons.Filled.Person),
 )
 
 private const val KEY_OPEN_TAB = "openTab"
@@ -210,18 +215,14 @@ private fun MainScreen(
     onOpenTask: (String) -> Unit,
     onOpenApplicants: (String) -> Unit,
     onOpenProgress: (String) -> Unit,
-    onOpenVerification: () -> Unit,
-    onOpenAdmin: () -> Unit,
     onOpenNotifications: () -> Unit,
-    onEditProfile: () -> Unit,
-    onLoggedOut: () -> Unit,
+    onOpenProfile: () -> Unit,
 ) {
     val tabNav = rememberNavController()
-    // Permintaan untuk halaman Tugas (segmen + kategori dari Beranda); dikosongkan setelah ditangani.
+    // Permintaan untuk tab Cari (kategori dari Beranda); dikosongkan setelah ditangani.
     var tasksRequest by remember { mutableStateOf<TasksRequest?>(null) }
     LaunchedEffect(openTab) {
         if (openTab != null) {
-            if (openTab == Routes.MY_TASKS) tasksRequest = TasksRequest(segment = SEGMENT_MINE)
             tabNav.navigateToTab(openTab)
             onTabOpened()
         }
@@ -234,32 +235,28 @@ private fun MainScreen(
                     onOpenNotifications = onOpenNotifications,
                     onOpenWallet = { tabNav.navigateToTab(Routes.WALLET) },
                     onPostTask = onPostTask,
-                    onOpenProfile = { tabNav.navigateToTab(Routes.PROFILE) },
+                    onOpenProfile = onOpenProfile,
                     onOpenCategory = { c ->
-                        tasksRequest = TasksRequest(segment = SEGMENT_BROWSE, category = c, openFilter = true)
-                        tabNav.navigateToTab(Routes.MY_TASKS)
+                        tasksRequest = TasksRequest(category = c, openFilter = true)
+                        tabNav.navigateToTab(Routes.BROWSE)
                     },
                 )
             }
-            composable(Routes.MY_TASKS) {
+            composable(Routes.BROWSE) {
                 TasksScreen(
                     request = tasksRequest,
                     onRequestHandled = { tasksRequest = null },
-                    onPostTask = onPostTask,
                     onOpenTask = onOpenTask,
+                )
+            }
+            composable(Routes.MY_TASKS) {
+                ActivityScreen(
+                    onPostTask = onPostTask,
                     onOpenApplicants = onOpenApplicants,
                     onOpenProgress = onOpenProgress,
                 )
             }
             composable(Routes.WALLET) { WalletScreen() }
-            composable(Routes.PROFILE) {
-                ProfileScreen(
-                    onLoggedOut = onLoggedOut,
-                    onOpenVerification = onOpenVerification,
-                    onOpenAdmin = onOpenAdmin,
-                    onEditProfile = onEditProfile,
-                )
-            }
         }
     }
 }
@@ -271,7 +268,7 @@ private fun NavHostController.navigateToTab(route: String) = navigate(route) {
 }
 
 /**
- * Bottom navigation: putih, garis tipis di atas, empat tab + FAB "Pasang" di tengah.
+ * Bottom navigation: Beranda · Cari · [Pasang] · Aktivitas · Dompet; putih, garis tipis di atas.
  * FAB berupa lingkaran 50dp berwarna primary, hanya sedikit terangkat agar tetap menyatu dengan bar.
  * Bar sengaja tidak memakai Surface (yang memotong isi) supaya FAB yang terangkat tidak terpotong.
  */

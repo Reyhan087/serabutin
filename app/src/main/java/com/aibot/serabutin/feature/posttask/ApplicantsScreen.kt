@@ -57,7 +57,7 @@ fun ApplicantsScreen(onBack: () -> Unit, viewModel: ApplicantsViewModel = viewMo
         }
         if (task != null && !canChoose) item {
             Text(
-                "Penggarap sudah dipilih. Pantau pengerjaannya di Tugas Saya.",
+                "Penggarap sudah dipilih. Pantau pengerjaannya di tab Aktivitas.",
                 style = MaterialTheme.typography.bodySmall,
             )
         }

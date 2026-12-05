@@ -140,7 +140,7 @@ private fun ColumnScope.TaskDetailBody(
             app != null -> Text(
                 when (app.status) {
                     ApplicationStatus.PENDING -> "Lamaran terkirim. Tunggu pemberi tugas memilih."
-                    ApplicationStatus.ACCEPTED -> "Kamu terpilih! Lihat di Tugas Saya."
+                    ApplicationStatus.ACCEPTED -> "Kamu terpilih! Lihat di tab Aktivitas."
                     ApplicationStatus.WITHDRAWN -> "Lamaran ditarik."
                 },
                 style = MaterialTheme.typography.titleSmall,

@@ -19,25 +19,19 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,53 +40,41 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aibot.serabutin.core.designsystem.Hairline
-import com.aibot.serabutin.core.designsystem.IconLabel
 import com.aibot.serabutin.core.designsystem.PageHeader
 import com.aibot.serabutin.core.designsystem.ScreenPadding
 import com.aibot.serabutin.core.designsystem.SearchBar
-import com.aibot.serabutin.core.designsystem.SegmentedTabs
 import com.aibot.serabutin.core.designsystem.TaskCard
 import com.aibot.serabutin.core.designsystem.categoryShortName
 import com.aibot.serabutin.domain.model.TaskType
 import com.aibot.serabutin.feature.taskfeed.FilterSheet
 import com.aibot.serabutin.feature.taskfeed.TaskFeedViewModel
 
-/** Permintaan dari luar untuk membuka halaman Tugas di segmen tertentu (mis. dari kategori Beranda). */
+/** Permintaan dari luar untuk membuka tab Cari (mis. dari kategori Beranda: buka Filter dengan kategori terpilih). */
 data class TasksRequest(
-    val segment: Int,
     val category: String? = null,
     val openFilter: Boolean = false,
     val id: Long = System.nanoTime(),
 )
 
-const val SEGMENT_BROWSE = 0
-const val SEGMENT_MINE = 1
-
 /**
- * Halaman Tugas: dua segmen.
- * - "Cari tugas": kolom cari, tab kategori, tombol Filter (bottom sheet), chip filter aktif, daftar tugas terbuka.
- * - "Tugas saya": tugas yang saya pasang & yang saya kerjakan (isi lama halaman ini, tidak diubah).
+ * Tab Cari: kolom cari, tab kategori, tombol Filter (bottom sheet), chip filter aktif, daftar tugas terbuka.
+ * Tugas milik pengguna sendiri ada di tab Aktivitas.
  */
 @Composable
 fun TasksScreen(
     request: TasksRequest?,
     onRequestHandled: () -> Unit,
-    onPostTask: () -> Unit,
     onOpenTask: (String) -> Unit,
-    onOpenApplicants: (String) -> Unit,
-    onOpenProgress: (String) -> Unit,
     feed: TaskFeedViewModel = viewModel(),
 ) {
-    var segment by rememberSaveable { mutableIntStateOf(SEGMENT_BROWSE) }
     var showFilter by remember { mutableStateOf(false) }
     var sheetCategory by remember { mutableStateOf<String?>(null) }
     val state by feed.state.collectAsState()
     val f = state.filter
 
-    // Dibuka dari luar: pindah segmen; dari kategori Beranda sekaligus buka Filter dengan kategori terpilih.
+    // Dibuka dari kategori Beranda: langsung buka Filter dengan kategori terpilih.
     LaunchedEffect(request?.id) {
         val r = request ?: return@LaunchedEffect
-        segment = r.segment
         if (r.openFilter) {
             sheetCategory = r.category
             showFilter = true
@@ -101,27 +83,13 @@ fun TasksScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Tugas") {
-            TextButton(onClick = onPostTask) { IconLabel(Icons.Outlined.Add, "Pasang tugas") }
-        }
-        SegmentedTabs(
-            options = listOf("Cari tugas" to Icons.Outlined.Search, "Tugas saya" to Icons.Outlined.WorkOutline),
-            selected = segment,
-            onSelect = { segment = it },
-            modifier = Modifier.padding(horizontal = ScreenPadding),
-        )
-        Spacer(Modifier.height(12.dp))
-
+        PageHeader("Cari tugas")
         Box(Modifier.weight(1f)) {
-            if (segment == SEGMENT_MINE) {
-                MyTasksContent(onOpenApplicants = onOpenApplicants, onOpenProgress = onOpenProgress)
-            } else {
-                BrowseTasks(
-                    feed = feed,
-                    onOpenTask = onOpenTask,
-                    onOpenFilter = { sheetCategory = f.category; showFilter = true },
-                )
-            }
+            BrowseTasks(
+                feed = feed,
+                onOpenTask = onOpenTask,
+                onOpenFilter = { sheetCategory = f.category; showFilter = true },
+            )
         }
     }
 
