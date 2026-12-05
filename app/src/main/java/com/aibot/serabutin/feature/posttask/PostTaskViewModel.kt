@@ -78,11 +78,14 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
     fun addPhotos(uris: List<Uri>) = _state.update { it.copy(photos = (it.photos + uris).distinct().take(MAX_PHOTOS), error = null) }
     fun removePhoto(uri: Uri) = _state.update { it.copy(photos = it.photos - uri) }
 
+    /** Hal pertama yang belum lengkap (null = siap terbit). Dipakai untuk menonaktifkan tombol. */
+    fun missing(s: PostTaskUiState): String? =
+        (0..2).firstNotNullOfOrNull { validate(s.copy(step = it)) }
+            ?: if (!s.agreed) "Centang persetujuan di bagian bawah" else null
+
     /** Formulir satu halaman: cek semua bagian, lalu terbitkan. */
     fun submit() {
-        val s = _state.value
-        val error = (0..2).firstNotNullOfOrNull { validate(s.copy(step = it)) }
-            ?: if (!s.agreed) "Centang persetujuan di bagian bawah dulu" else null
+        val error = missing(_state.value)
         if (error != null) { _state.update { it.copy(error = error) }; return }
         publish()
     }

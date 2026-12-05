@@ -264,15 +264,20 @@ fun PostTaskScreen(
         }
 
         val short = state.available != null && state.available!! < state.pay
+        val missing = vm.missing(state)
         BottomActionBar(
-            note = "Dana ditahan aman sampai kamu menyetujui hasil kerja.",
+            note = when {
+                missing != null && !short -> "Lengkapi dulu: ${missing.replaceFirstChar { it.lowercase() }}"
+                else -> "Dana ditahan aman sampai kamu menyetujui hasil kerja."
+            },
             label = when {
                 state.isSubmitting -> "Memproses..."
                 short -> "Top-up di Dompet"
                 else -> "Danai dan terbitkan"
             },
             onClick = if (short) onGoToWallet else vm::submit,
-            enabled = !state.isSubmitting && !state.savedAsDraft,
+            // Aktif hanya kalau semua isian lengkap dan persetujuan dicentang (atau saldo kurang -> ke Dompet)
+            enabled = !state.isSubmitting && !state.savedAsDraft && (short || missing == null),
         )
     }
 }

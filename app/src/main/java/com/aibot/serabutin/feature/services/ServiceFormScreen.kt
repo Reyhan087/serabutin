@@ -113,11 +113,13 @@ fun ServiceFormScreen(onBack: () -> Unit, onSaved: () -> Unit, vm: ServiceFormVi
                 )
             }
         }
+        val missing = vm.missing(s)
         BottomActionBar(
-            note = "Jasa bisa kamu ubah atau nonaktifkan kapan saja.",
+            note = missing?.let { "Lengkapi dulu: ${it.replaceFirstChar { c -> c.lowercase() }}" }
+                ?: "Jasa bisa kamu ubah atau nonaktifkan kapan saja.",
             label = if (s.isSaving) "Menyimpan..." else if (s.isEdit) "Simpan perubahan" else "Tawarkan jasa",
             onClick = vm::save,
-            enabled = !s.isSaving,
+            enabled = !s.isSaving && missing == null,
         )
     }
 }

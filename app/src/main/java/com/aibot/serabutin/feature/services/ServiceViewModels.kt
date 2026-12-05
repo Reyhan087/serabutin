@@ -131,6 +131,17 @@ class ServiceFormViewModel(savedState: SavedStateHandle) : ViewModel() {
     fun onPrice(v: String) = _state.update { it.copy(priceInput = v.filter(Char::isDigit).take(8), error = null) }
     fun onArea(v: String) = _state.update { it.copy(area = v.take(80), error = null) }
 
+    /** Hal pertama yang belum lengkap (null = siap disimpan). */
+    fun missing(s: ServiceFormState): String? = when {
+        s.title.trim().length < 5 -> "Judul jasa minimal 5 huruf"
+        s.category.isBlank() -> "Pilih kategori"
+        s.description.trim().length < 20 -> "Deskripsi minimal 20 huruf"
+        s.price < PostTaskViewModel.MIN_PAY -> "Harga minimal Rp10.000"
+        s.price > PostTaskViewModel.MAX_PAY -> "Harga maksimal Rp5.000.000"
+        s.type == TaskType.ONSITE && s.area.trim().length < 3 -> "Isi area layanan"
+        else -> null
+    }
+
     fun save() {
         val s = _state.value
         val error = when {
