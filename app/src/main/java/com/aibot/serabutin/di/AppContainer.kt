@@ -9,6 +9,7 @@ import com.aibot.serabutin.data.repository.DisputeRepository
 import com.aibot.serabutin.data.repository.NotificationRepository
 import com.aibot.serabutin.data.repository.ReviewRepository
 import com.aibot.serabutin.data.repository.SafeSessionRepository
+import com.aibot.serabutin.data.repository.ServiceRepository
 import com.aibot.serabutin.data.repository.TaskRepository
 import com.aibot.serabutin.data.repository.UserRepository
 import com.aibot.serabutin.data.repository.VerificationRepository
@@ -39,4 +40,5 @@ object AppContainer {
     val disputeRepository by lazy { DisputeRepository(Firebase.firestore) }
     val notificationRepository by lazy { NotificationRepository(Firebase.firestore) }
     val reviewRepository by lazy { ReviewRepository(Firebase.firestore) }
+    val serviceRepository by lazy { ServiceRepository(Firebase.firestore) }
 }

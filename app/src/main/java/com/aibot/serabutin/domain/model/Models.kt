@@ -134,3 +134,20 @@ data class Withdrawal(
     val status: WithdrawalStatus,
     val createdAt: Long,
 )
+
+/** Jasa yang ditawarkan penggarap. Dipesan dengan memasang tugas berisi data jasa ini. */
+data class Service(
+    val id: String,
+    val ownerId: String,
+    val ownerName: String,
+    val ownerLevel: Int,
+    val ownerPhotoUrl: String? = null,
+    val title: String,
+    val description: String,
+    val category: String,
+    val type: TaskType,
+    val priceFrom: Long,
+    val area: String = "",
+    val active: Boolean = true,
+    val createdAt: Long = 0,
+)

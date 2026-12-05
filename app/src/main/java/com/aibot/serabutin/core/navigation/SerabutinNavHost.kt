@@ -62,6 +62,9 @@ import com.aibot.serabutin.feature.auth.LoginScreen
 import com.aibot.serabutin.feature.auth.SplashScreen
 import com.aibot.serabutin.feature.auth.StartDestination
 import com.aibot.serabutin.feature.mytasks.ActivityScreen
+import com.aibot.serabutin.feature.services.MyServicesScreen
+import com.aibot.serabutin.feature.services.ServiceDetailScreen
+import com.aibot.serabutin.feature.services.ServiceFormScreen
 import com.aibot.serabutin.feature.mytasks.MyTaskListScreen
 import com.aibot.serabutin.feature.mytasks.MyTasksSection
 import com.aibot.serabutin.feature.mytasks.TasksRequest
@@ -122,6 +125,40 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 onOpenProfile = { nav.navigate(Routes.PROFILE) },
                 onOpenSection = { section -> nav.navigate(Routes.myList(section.name)) },
                 onOpenVerification = { nav.navigate(Routes.VERIFICATION) },
+                onOfferService = { nav.navigate(Routes.serviceForm()) },
+                onOpenMyServices = { nav.navigate(Routes.MY_SERVICES) },
+                onOpenService = { id -> nav.navigate(Routes.serviceDetail(id)) },
+            )
+        }
+        composable(Routes.MY_SERVICES) {
+            MyServicesScreen(
+                onBack = { nav.popBackStack() },
+                onNewService = { nav.navigate(Routes.serviceForm()) },
+                onEditService = { id -> nav.navigate(Routes.serviceForm(id)) },
+                onOpenService = { id -> nav.navigate(Routes.serviceDetail(id)) },
+            )
+        }
+        composable(
+            Routes.SERVICE_FORM,
+            arguments = listOf(navArgument("serviceId") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) {
+            ServiceFormScreen(
+                onBack = { nav.popBackStack() },
+                onSaved = {
+                    // Setelah disimpan: tampilkan Jasa saya (tanpa menumpuk formulir di belakang)
+                    nav.popBackStack()
+                    if (nav.currentDestination?.route == Routes.MAIN) nav.navigate(Routes.MY_SERVICES)
+                },
+            )
+        }
+        composable(
+            Routes.SERVICE_DETAIL,
+            arguments = listOf(navArgument("serviceId") { type = NavType.StringType }),
+        ) {
+            ServiceDetailScreen(
+                onBack = { nav.popBackStack() },
+                onOrder = { id -> nav.navigate(Routes.orderService(id)) },
+                onEdit = { id -> nav.navigate(Routes.serviceForm(id)) },
             )
         }
         composable(
@@ -149,18 +186,24 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 onEditProfile = { nav.navigate(Routes.EDIT_PROFILE) },
             )
         }
-        composable(Routes.POST_TASK) {
+        composable(
+            Routes.POST_TASK_PATTERN,
+            arguments = listOf(navArgument("serviceId") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) {
+            // Tab yang dibuka saat kembali ke layar utama (bisa datang dari Beranda atau dari detail jasa).
+            fun openTabOnMain(tab: String) =
+                runCatching { nav.getBackStackEntry(Routes.MAIN).savedStateHandle[KEY_OPEN_TAB] = tab }
             fun backTo(tab: String) {
-                nav.previousBackStackEntry?.savedStateHandle?.set(KEY_OPEN_TAB, tab)
-                nav.popBackStack()
+                openTabOnMain(tab)
+                nav.popBackStack(Routes.MAIN, inclusive = false)
             }
             PostTaskScreen(
                 onClose = { nav.popBackStack() },
                 onPosted = {
                     // Setelah terbit: tab Aktivitas di belakang, langsung tampilkan "Tugas yang kamu pasang".
-                    nav.previousBackStackEntry?.savedStateHandle?.set(KEY_OPEN_TAB, Routes.MY_TASKS)
+                    openTabOnMain(Routes.MY_TASKS)
                     nav.navigate(Routes.myList(MyTasksSection.POSTED.name)) {
-                        popUpTo(Routes.POST_TASK) { inclusive = true }
+                        popUpTo(Routes.MAIN) { inclusive = false }
                     }
                 },
                 onGoToWallet = { backTo(Routes.WALLET) },
@@ -243,6 +286,9 @@ private fun MainScreen(
     onOpenProfile: () -> Unit,
     onOpenSection: (MyTasksSection) -> Unit,
     onOpenVerification: () -> Unit,
+    onOfferService: () -> Unit,
+    onOpenMyServices: () -> Unit,
+    onOpenService: (String) -> Unit,
 ) {
     val tabNav = rememberNavController()
     // Permintaan untuk tab Cari (kategori dari Beranda); dikosongkan setelah ditangani.
@@ -273,12 +319,14 @@ private fun MainScreen(
                     request = tasksRequest,
                     onRequestHandled = { tasksRequest = null },
                     onOpenTask = onOpenTask,
+                    onOpenService = onOpenService,
                 )
             }
             composable(Routes.MY_TASKS) {
                 ActivityScreen(
                     onPostTask = onPostTask,
-                    onFindTasks = { tabNav.navigateToTab(Routes.BROWSE) },
+                    onOfferService = onOfferService,
+                    onOpenMyServices = onOpenMyServices,
                     onOpenSection = onOpenSection,
                     onOpenNotifications = onOpenNotifications,
                     onOpenVerification = onOpenVerification,

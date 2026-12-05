@@ -23,6 +23,9 @@ data class PostTaskUiState(
     val myLevel: Int = 1,
     val available: Long? = null,     // saldo tersedia
     val feePercent: Int = 5,
+    // Dari "Pesan jasa"
+    val serviceTitle: String? = null,
+    val serviceOwnerName: String? = null,
     // Status kirim
     val isSubmitting: Boolean = false,
     val error: String? = null,

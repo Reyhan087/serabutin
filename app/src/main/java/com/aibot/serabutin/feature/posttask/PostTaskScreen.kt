@@ -81,6 +81,14 @@ fun PostTaskScreen(
             progress = { (state.step + 1) / 4f },
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         )
+        state.serviceTitle?.let { t ->
+            Text(
+                "Memesan jasa \"$t\" dari ${state.serviceOwnerName.orEmpty()}. Setelah terbit, penyedia jasa diberi tahu untuk melamar.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
 
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),

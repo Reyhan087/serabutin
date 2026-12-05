@@ -281,6 +281,27 @@ service cloud.firestore {
           && existsAfter(/databases/$(db)/documents/disputes/$(taskId)));
     }
 
+    // Jasa yang ditawarkan penggarap. Semua pengguna masuk melihat jasa aktif;
+    // hanya pemilik yang membuat, mengubah, menonaktifkan, atau menghapus.
+    function okService(d) {
+      return d.ownerId == uid()
+        && d.title is string && d.title.size() >= 5 && d.title.size() <= 80
+        && d.description is string && d.description.size() <= 1000
+        && d.priceFrom is int && d.priceFrom >= 10000 && d.priceFrom <= 5000000
+        && d.type in ['ONLINE', 'ONSITE']
+        && d.active is bool;
+    }
+    match /services/{serviceId} {
+      allow read: if signedIn() && (resource.data.active == true || resource.data.ownerId == uid() || isAdmin());
+      allow create: if signedIn() && me().get('suspended', false) == false
+        && request.resource.data.active == true && okService(request.resource.data)
+        && request.resource.data.ownerName == me().displayName
+        && request.resource.data.ownerLevel == me().level;
+      allow update: if signedIn() && resource.data.ownerId == uid() && okService(request.resource.data)
+        && (request.resource.data.ownerLevel == resource.data.ownerLevel || request.resource.data.ownerLevel == me().level);
+      allow delete: if signedIn() && (resource.data.ownerId == uid() || isAdmin());
+    }
+
     // Penarikan saldo: id = id transaksi WITHDRAW-nya. Diproses Admin.
     match /withdrawals/{wid} {
       allow read: if signedIn() && (resource.data.uid == uid() || isAdmin());

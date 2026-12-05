@@ -1,5 +1,6 @@
 package com.aibot.serabutin.feature.posttask
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aibot.serabutin.core.config.AppConfig
@@ -9,6 +10,7 @@ import com.aibot.serabutin.data.repository.NewTask
 import com.aibot.serabutin.di.AppContainer
 import com.aibot.serabutin.domain.model.GeoPoint
 import com.aibot.serabutin.domain.model.TaskType
+import com.aibot.serabutin.domain.model.Service
 import com.aibot.serabutin.domain.model.User
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,9 +19,12 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class PostTaskViewModel : ViewModel() {
+class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
     private val uid = AppContainer.authRepository.currentUid
     private var me: User? = null
+    /** Diisi kalau tugas ini dibuat dari tombol "Pesan jasa". */
+    private val serviceId: String? = savedState.get<String>("serviceId")?.takeIf { it.isNotBlank() }
+    private var service: Service? = null
     val config = AppConfig()
 
     private val _state = MutableStateFlow(PostTaskUiState(feePercent = config.serviceFeePercent))
@@ -31,6 +36,25 @@ class PostTaskViewModel : ViewModel() {
             viewModelScope.launch {
                 me = runCatching { AppContainer.userRepository.getUser(u) }.getOrNull()
                 _state.update { it.copy(myLevel = me?.level ?: 1) }
+            }
+            serviceId?.let { id ->
+                viewModelScope.launch {
+                    val sv = runCatching { AppContainer.serviceRepository.get(id) }.getOrNull() ?: return@launch
+                    service = sv
+                    // Isi formulir dari data jasa; pemesan tetap bisa mengubahnya.
+                    _state.update {
+                        it.copy(
+                            title = sv.title,
+                            description = sv.description,
+                            category = sv.category,
+                            type = sv.type,
+                            payInput = sv.priceFrom.toString(),
+                            address = if (sv.type == TaskType.ONSITE) sv.area else it.address,
+                            serviceTitle = sv.title,
+                            serviceOwnerName = sv.ownerName,
+                        )
+                    }
+                }
             }
             viewModelScope.launch {
                 AppContainer.walletRepository.observeWallet(u)
@@ -123,7 +147,19 @@ class PostTaskViewModel : ViewModel() {
                 return@launch
             }
             runCatching { repo.publish(taskId, u) }
-                .onSuccess { _state.update { it.copy(isSubmitting = false, posted = true) } }
+                .onSuccess {
+                    // Pesan jasa: beri tahu penyedia jasa supaya melamar tugas ini.
+                    service?.let { sv ->
+                        AppContainer.notificationRepository.send(
+                            toUid = sv.ownerId,
+                            fromUid = u,
+                            title = "Jasamu dipesan",
+                            body = "${poster.displayName} memesan \"${sv.title.take(60)}\". Buka tugasnya lalu lamar supaya bisa dipilih.",
+                            taskId = taskId,
+                        )
+                    }
+                    _state.update { it.copy(isSubmitting = false, posted = true) }
+                }
                 .onFailure { e ->
                     // Draf tetap tersimpan, bisa diterbitkan lagi dari Tugas Saya
                     _state.update { it.copy(isSubmitting = false, savedAsDraft = true, error = friendly(e)) }

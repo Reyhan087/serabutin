@@ -19,7 +19,16 @@ object Routes {
     const val PROFILE = "profile"      // layar penuh, dibuka dari tombol profil di Beranda
 
     const val TASK_DETAIL = "task/{taskId}"   // S-07
-    const val POST_TASK = "post_task"         // S-16
+    const val POST_TASK = "post_task"         // S-16 (navigasi biasa)
+    const val POST_TASK_PATTERN = "post_task?serviceId={serviceId}" // + dari "Pesan jasa"
+    fun orderService(serviceId: String) = "post_task?serviceId=$serviceId"
+
+    // Jasa
+    const val SERVICE_DETAIL = "service/{serviceId}"
+    fun serviceDetail(id: String) = "service/$id"
+    const val SERVICE_FORM = "service_form?serviceId={serviceId}"
+    fun serviceForm(id: String? = null) = if (id == null) "service_form" else "service_form?serviceId=$id"
+    const val MY_SERVICES = "my_services"
     const val APPLICANTS = "applicants/{taskId}" // S-17
     const val PROGRESS = "progress/{taskId}"     // S-10 Pengerjaan + S-18 Tinjau Hasil
     const val SUBMIT_PROOF = "proof/{taskId}"    // S-12

@@ -26,7 +26,7 @@ import androidx.compose.material.icons.outlined.RateReview
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.WorkOutline
@@ -52,6 +52,7 @@ import com.aibot.serabutin.core.designsystem.IconWell
 import com.aibot.serabutin.core.designsystem.PageHeader
 import com.aibot.serabutin.core.designsystem.ScreenPadding
 import com.aibot.serabutin.domain.model.TaskStatus
+import com.aibot.serabutin.feature.services.MyServicesViewModel
 import com.aibot.serabutin.ui.theme.Sky50
 
 /**
@@ -61,13 +62,16 @@ import com.aibot.serabutin.ui.theme.Sky50
 @Composable
 fun ActivityScreen(
     onPostTask: () -> Unit,
-    onFindTasks: () -> Unit,
+    onOfferService: () -> Unit,
+    onOpenMyServices: () -> Unit,
     onOpenSection: (MyTasksSection) -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenVerification: () -> Unit,
     viewModel: MyTasksViewModel = viewModel(),
+    services: MyServicesViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val myServices by services.state.collectAsState()
     val posted = state.posted.orEmpty()
     val all = (posted + state.working).distinctBy { it.id }
     val side = Modifier.padding(horizontal = ScreenPadding)
@@ -90,10 +94,10 @@ fun ActivityScreen(
                 Spacer(Modifier.width(6.dp))
                 Text("Pasang tugas", maxLines = 1)
             }
-            OutlinedButton(onClick = onFindTasks, modifier = h, shape = RoundedCornerShape(16.dp), contentPadding = pad) {
-                Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(20.dp))
+            OutlinedButton(onClick = onOfferService, modifier = h, shape = RoundedCornerShape(16.dp), contentPadding = pad) {
+                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Cari tugas", maxLines = 1)
+                Text("Tawarkan jasa", maxLines = 1)
             }
         }
 
@@ -119,6 +123,12 @@ fun ActivityScreen(
                 Icons.Outlined.WorkOutline, MyTasksSection.WORKING,
                 count = state.working.count { it.status !in FINISHED },
                 onClick = { onOpenSection(MyTasksSection.WORKING) },
+            )
+            RowDivider()
+            MenuRow(
+                Icons.Outlined.Storefront, "Jasa saya", "Jasa yang kamu tawarkan ke pengguna lain.",
+                onClick = onOpenMyServices,
+                count = myServices.list.orEmpty().count { it.active },
             )
             RowDivider()
             MenuRow(

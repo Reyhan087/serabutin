@@ -48,6 +48,12 @@ import com.aibot.serabutin.core.designsystem.categoryShortName
 import com.aibot.serabutin.domain.model.TaskType
 import com.aibot.serabutin.feature.taskfeed.FilterSheet
 import com.aibot.serabutin.feature.taskfeed.TaskFeedViewModel
+import com.aibot.serabutin.feature.services.ServiceBrowse
+import com.aibot.serabutin.core.designsystem.SegmentedTabs
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.WorkOutline
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 
 /** Permintaan dari luar untuk membuka tab Cari (mis. dari kategori Beranda: buka Filter dengan kategori terpilih). */
 data class TasksRequest(
@@ -57,7 +63,7 @@ data class TasksRequest(
 )
 
 /**
- * Tab Cari: kolom cari, tab kategori, tombol Filter (bottom sheet), chip filter aktif, daftar tugas terbuka.
+ * Tab Cari, dua segmen: "Tugas" (kolom cari, tab kategori, tombol Filter (bottom sheet), chip filter aktif, daftar tugas terbuka.
  * Tugas milik pengguna sendiri ada di tab Aktivitas.
  */
 @Composable
@@ -65,8 +71,10 @@ fun TasksScreen(
     request: TasksRequest?,
     onRequestHandled: () -> Unit,
     onOpenTask: (String) -> Unit,
+    onOpenService: (String) -> Unit,
     feed: TaskFeedViewModel = viewModel(),
 ) {
+    var segment by rememberSaveable { mutableIntStateOf(0) }   // 0 = Tugas, 1 = Jasa
     var showFilter by remember { mutableStateOf(false) }
     var sheetCategory by remember { mutableStateOf<String?>(null) }
     val state by feed.state.collectAsState()
@@ -75,6 +83,7 @@ fun TasksScreen(
     // Dibuka dari kategori Beranda: langsung buka Filter dengan kategori terpilih.
     LaunchedEffect(request?.id) {
         val r = request ?: return@LaunchedEffect
+        segment = 0
         if (r.openFilter) {
             sheetCategory = r.category
             showFilter = true
@@ -83,13 +92,24 @@ fun TasksScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Cari tugas")
+        PageHeader("Cari")
+        SegmentedTabs(
+            options = listOf("Tugas" to Icons.Outlined.WorkOutline, "Jasa" to Icons.Outlined.Storefront),
+            selected = segment,
+            onSelect = { segment = it },
+            modifier = Modifier.padding(horizontal = ScreenPadding),
+        )
+        Spacer(Modifier.height(12.dp))
         Box(Modifier.weight(1f)) {
-            BrowseTasks(
-                feed = feed,
-                onOpenTask = onOpenTask,
-                onOpenFilter = { sheetCategory = f.category; showFilter = true },
-            )
+            if (segment == 1) {
+                ServiceBrowse(onOpenService = onOpenService)
+            } else {
+                BrowseTasks(
+                    feed = feed,
+                    onOpenTask = onOpenTask,
+                    onOpenFilter = { sheetCategory = f.category; showFilter = true },
+                )
+            }
         }
     }
 
