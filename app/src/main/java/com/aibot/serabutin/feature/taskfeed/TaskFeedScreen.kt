@@ -252,8 +252,20 @@ fun TaskFeedScreen(
         }
 
         // ---------- jasa pilihan ----------
-        if (!state.isFiltering && state.services.isNotEmpty()) {
+        if (!state.isFiltering) {
             item { ArrowHeader("Jasa pilihan", side.padding(top = 24.dp)) { onOpenBrowse(1) } }
+        }
+        if (!state.isFiltering && state.services.isEmpty()) {
+            item {
+                Text(
+                    "Belum ada jasa dari pengguna lain. Jasa milikmu sendiri tidak tampil di sini, cek di Aktivitas > Jasa saya.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = side.padding(vertical = 8.dp),
+                )
+            }
+        }
+        if (!state.isFiltering && state.services.isNotEmpty()) {
             item {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
