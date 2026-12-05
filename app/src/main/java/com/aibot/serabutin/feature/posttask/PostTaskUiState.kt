@@ -3,7 +3,7 @@ package com.aibot.serabutin.feature.posttask
 import com.aibot.serabutin.domain.model.GeoPoint
 import com.aibot.serabutin.domain.model.TaskType
 
-/** Langkah formulir: 0 Info dasar, 1 Jenis & lokasi, 2 Bayaran & waktu, 3 Ringkasan. */
+/** Isi formulir Pasang tugas (satu halaman; validasi tetap dikelompokkan per bagian 0..2). */
 data class PostTaskUiState(
     val step: Int = 0,
     // Langkah 1
@@ -26,6 +26,7 @@ data class PostTaskUiState(
     // Dari "Pesan jasa"
     val serviceTitle: String? = null,
     val serviceOwnerName: String? = null,
+    val agreed: Boolean = false,
     // Status kirim
     val isSubmitting: Boolean = false,
     val error: String? = null,

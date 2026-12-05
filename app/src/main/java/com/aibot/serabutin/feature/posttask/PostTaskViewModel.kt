@@ -73,6 +73,16 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
     fun onPay(v: String) = _state.update { it.copy(payInput = v.filter(Char::isDigit).take(8), error = null) }
     fun onStartAt(millis: Long) = _state.update { it.copy(startAt = millis, error = null) }
     fun onDuration(min: Int) = _state.update { it.copy(durationMin = min, error = null) }
+    fun onAgree(v: Boolean) = _state.update { it.copy(agreed = v, error = null) }
+
+    /** Formulir satu halaman: cek semua bagian, lalu terbitkan. */
+    fun submit() {
+        val s = _state.value
+        val error = (0..2).firstNotNullOfOrNull { validate(s.copy(step = it)) }
+            ?: if (!s.agreed) "Centang persetujuan di bagian bawah dulu" else null
+        if (error != null) { _state.update { it.copy(error = error) }; return }
+        publish()
+    }
 
     fun onLocating() = _state.update { it.copy(isLocating = true, error = null) }
     fun onLocation(lat: Double?, lng: Double?) = _state.update {

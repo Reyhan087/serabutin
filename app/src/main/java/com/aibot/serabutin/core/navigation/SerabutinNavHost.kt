@@ -229,6 +229,7 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                     }
                 },
                 onGoToWallet = { backTo(Routes.WALLET) },
+                onOfferService = { nav.navigate(Routes.serviceForm()) { popUpTo(Routes.POST_TASK_PATTERN) { inclusive = true } } },
             )
         }
         composable(

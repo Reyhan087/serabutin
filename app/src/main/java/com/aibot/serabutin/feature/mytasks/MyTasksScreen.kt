@@ -64,7 +64,7 @@ data class StatusFilter(val label: String, val statuses: Set<TaskStatus>?)
 /** Bagian daftar yang dibuka dari menu Aktivitas. */
 enum class MyTasksSection(val title: String, val subtitle: String, val filters: List<StatusFilter>) {
     POSTED(
-        "Tugas yang kamu pasang", "Tugas yang kamu pasang sebagai pemberi tugas.",
+        "Tugas saya", "Tugas yang kamu pasang.",
         listOf(
             StatusFilter("Semua", null),
             StatusFilter("Draf", setOf(TaskStatus.DRAFT)),
@@ -76,7 +76,7 @@ enum class MyTasksSection(val title: String, val subtitle: String, val filters: 
         ),
     ),
     WORKING(
-        "Tugas yang kamu kerjakan", "Tugas yang kamu dapatkan sebagai penggarap.",
+        "Garapan saya", "Tugas yang sedang kamu kerjakan.",
         listOf(
             StatusFilter("Semua", null),
             StatusFilter("Berjalan", setOf(TaskStatus.IN_PROGRESS)),
@@ -86,7 +86,7 @@ enum class MyTasksSection(val title: String, val subtitle: String, val filters: 
             StatusFilter("Masalah", setOf(TaskStatus.DISPUTED, TaskStatus.RESOLVED)),
         ),
     ),
-    DISPUTES("Sengketa", "Masalah yang sedang atau sudah ditinjau admin.", emptyList()),
+    DISPUTES("Sengketa", "Masalah yang ditinjau admin.", emptyList()),
 }
 
 internal val FINISHED = setOf(TaskStatus.COMPLETED, TaskStatus.CANCELLED, TaskStatus.RESOLVED)

@@ -65,9 +65,9 @@ fun ServicesHubScreen(
 
     Column(Modifier.fillMaxSize()) {
         if (tab == HUB_ORDERS) {
-            DetailHeader("Jasa", "Pesanan dan jasa yang kamu tawarkan.", onBack, Icons.Outlined.Search, "Cari jasa", onFindServices)
+            DetailHeader("Jasa", "Pesanan dan jasamu.", onBack, Icons.Outlined.Search, "Cari jasa", onFindServices)
         } else {
-            DetailHeader("Jasa", "Pesanan dan jasa yang kamu tawarkan.", onBack, Icons.Outlined.Add, "Tawarkan jasa", onNewService)
+            DetailHeader("Jasa", "Pesanan dan jasamu.", onBack, Icons.Outlined.Add, "Tawarkan jasa", onNewService)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { FilterPills(listOf("Pesanan", "Jasa saya"), tab, { tab = it }) }

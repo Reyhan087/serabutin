@@ -82,7 +82,7 @@ fun ActivityScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         PageHeader("Aktivitas")
         Text(
-            "Tugas yang kamu pasang dan yang kamu kerjakan, di satu tempat.",
+            "Semua urusanmu di satu tempat.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = side,
@@ -110,14 +110,14 @@ fun ActivityScreen(
             MenuRow(
                 Icons.Outlined.Inventory2,
                 MyTasksSection.POSTED.title,
-                if (toReview > 0) "$toReview hasil kerja menunggu persetujuanmu." else "Tugas yang kamu pasang dan cari penggarapnya.",
+                if (toReview > 0) "$toReview perlu ditinjau." else MyTasksSection.POSTED.subtitle,
                 onClick = { onOpenSection(MyTasksSection.POSTED, if (toReview > 0) REVIEW_FILTER else 0) },
                 count = if (toReview > 0) toReview else posted.count { it.status !in FINISHED },
                 highlight = toReview > 0,
             )
             RowDivider()
             MenuRow(
-                Icons.Outlined.ShoppingBag, "Order jasa", "Jasa yang kamu pesan, plus pesanan yang masuk ke jasamu.",
+                Icons.Outlined.ShoppingBag, "Pesanan jasa", "Jasa yang kamu pesan & pesanan masuk.",
                 onClick = onOpenServiceOrders,
             )
         }
@@ -125,13 +125,13 @@ fun ActivityScreen(
         GroupLabel("Sebagai penggarap")
         MenuGroup {
             MenuRow(
-                Icons.Outlined.WorkOutline, MyTasksSection.WORKING.title, "Tugas yang kamu dapatkan dan sedang berjalan.",
+                Icons.Outlined.WorkOutline, MyTasksSection.WORKING.title, MyTasksSection.WORKING.subtitle,
                 onClick = { onOpenSection(MyTasksSection.WORKING, 0) },
                 count = state.working.count { it.status !in FINISHED },
             )
             RowDivider()
             MenuRow(
-                Icons.Outlined.Storefront, "Jasa saya", "Jasa yang kamu tawarkan ke pengguna lain.",
+                Icons.Outlined.Storefront, "Jasa saya", "Jasa yang kamu tawarkan.",
                 onClick = onOpenMyServices,
                 count = myServices.list.orEmpty().count { it.active },
             )
@@ -145,9 +145,9 @@ fun ActivityScreen(
                 count = all.count { it.status == TaskStatus.DISPUTED },
             )
             RowDivider()
-            MenuRow(Icons.Outlined.Notifications, "Notifikasi", "Kabar terbaru soal tugas dan pembayaranmu.", onClick = onOpenNotifications)
+            MenuRow(Icons.Outlined.Notifications, "Notifikasi", "Kabar terbaru soal tugasmu.", onClick = onOpenNotifications)
             RowDivider()
-            MenuRow(Icons.Outlined.VerifiedUser, "Verifikasi akun", "Naik level untuk membuka tugas tatap muka.", onClick = onOpenVerification)
+            MenuRow(Icons.Outlined.VerifiedUser, "Verifikasi", "Buka akses tugas tatap muka.", onClick = onOpenVerification)
         }
     }
 }
