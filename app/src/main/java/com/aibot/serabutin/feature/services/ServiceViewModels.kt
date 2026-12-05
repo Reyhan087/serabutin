@@ -12,6 +12,7 @@ import com.aibot.serabutin.domain.model.ServicePackage
 import com.aibot.serabutin.domain.model.TaskType
 import com.aibot.serabutin.domain.model.User
 import com.aibot.serabutin.feature.posttask.PostTaskViewModel
+import com.aibot.serabutin.feature.taskfeed.BrowseSort
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -24,12 +25,21 @@ data class ServiceListState(
     val all: List<Service>? = null,
     val query: String = "",
     val category: String? = null,
+    val type: TaskType? = null,
+    val sort: BrowseSort = BrowseSort.NEWEST,
     val error: String? = null,
 ) {
     val filtered: List<Service>? get() = all?.filter { s ->
         (category == null || s.category == category) &&
+            (type == null || s.type == type) &&
             (query.isBlank() || listOf(s.title, s.description, s.category, s.area, s.ownerName)
                 .any { it.contains(query.trim(), ignoreCase = true) })
+    }?.let { list ->
+        when (sort) {
+            BrowseSort.PRICE_HIGH -> list.sortedByDescending { it.priceFrom }
+            BrowseSort.PRICE_LOW -> list.sortedBy { it.priceFrom }
+            else -> list.sortedByDescending { it.createdAt }
+        }
     }
 }
 
@@ -48,6 +58,8 @@ class ServiceListViewModel : ViewModel() {
 
     fun setQuery(q: String) = _state.update { it.copy(query = q) }
     fun setCategory(c: String?) = _state.update { it.copy(category = c) }
+    fun setSort(v: BrowseSort) = _state.update { it.copy(sort = v) }
+    fun applyFilter(c: String?, t: TaskType?) = _state.update { it.copy(category = c, type = t) }
 }
 
 // ------------------------------------------------------------------ jasa saya

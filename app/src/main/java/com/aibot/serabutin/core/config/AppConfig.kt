@@ -11,7 +11,7 @@ data class AppConfig(
     val maxProofPhotos: Int = 5,
     val serviceFeePercent: Int = 5,
     val categories: List<String> = listOf(
-        "Pendidikan", "UMKM", "Lingkungan", "Transportasi", "Kesehatan non-medis",
-        "Desain & Kreatif", "Teknologi & Web", "Lainnya",
+        "Antriin", "Creative", "Desain Grafis", "Digital", "Fisik", "Fotografi",
+        "Nemenin", "Programming", "Random", "Titip Beli", "Video Editing",
     ),
 )

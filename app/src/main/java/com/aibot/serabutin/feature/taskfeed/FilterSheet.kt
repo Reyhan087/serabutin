@@ -61,6 +61,8 @@ fun FilterSheet(
     type: TaskType?,
     onApply: (String?, TaskType?) -> Unit,
     onDismiss: () -> Unit,
+    title: String = "Filter tugas",
+    typeLabel: String = "Jenis tugas",
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -85,7 +87,7 @@ fun FilterSheet(
                 Modifier.fillMaxWidth().padding(start = ScreenPadding, end = 12.dp, top = 16.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Filter", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 TextButton(onClick = { draftCategory = null; draftType = null }) { Text("Reset") }
                 Spacer(Modifier.size(4.dp))
                 Surface(
@@ -128,7 +130,7 @@ fun FilterSheet(
                     }
                 }
 
-                SectionLabel("Jenis tugas", top = 24.dp)
+                SectionLabel(typeLabel, top = 24.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf<Pair<String, TaskType?>>("Semua" to null, "Online" to TaskType.ONLINE, "Tatap muka" to TaskType.ONSITE)
                         .forEach { (label, t) -> PillOption(label, selected = draftType == t, onClick = { draftType = t }) }
@@ -145,7 +147,7 @@ fun FilterSheet(
                     .fillMaxWidth()
                     .padding(horizontal = ScreenPadding, vertical = 12.dp)
                     .height(56.dp),
-            ) { Text("Tampilkan Hasil", style = MaterialTheme.typography.titleSmall) }
+            ) { Text("Lihat hasil", style = MaterialTheme.typography.titleSmall) }
         }
     }
 }

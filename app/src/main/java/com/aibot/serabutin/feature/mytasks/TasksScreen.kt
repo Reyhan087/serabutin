@@ -1,59 +1,51 @@
 package com.aibot.serabutin.feature.mytasks
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.aibot.serabutin.core.designsystem.Hairline
-import com.aibot.serabutin.core.designsystem.PageHeader
+import com.aibot.serabutin.core.designsystem.BrowseCard
+import com.aibot.serabutin.core.designsystem.CategoryTabs
 import com.aibot.serabutin.core.designsystem.ScreenPadding
 import com.aibot.serabutin.core.designsystem.SearchBar
-import com.aibot.serabutin.core.designsystem.TaskCard
-import com.aibot.serabutin.core.designsystem.categoryShortName
+import com.aibot.serabutin.core.designsystem.SegmentedTabs
+import com.aibot.serabutin.core.designsystem.SortFilterRow
+import com.aibot.serabutin.core.designsystem.SortSheet
+import com.aibot.serabutin.core.util.formatRupiahShort
+import com.aibot.serabutin.core.util.timeAgo
+import com.aibot.serabutin.domain.model.Task
 import com.aibot.serabutin.domain.model.TaskType
+import com.aibot.serabutin.feature.services.ServiceBrowse
+import com.aibot.serabutin.feature.services.ServiceListViewModel
+import com.aibot.serabutin.feature.taskfeed.BrowseSort
 import com.aibot.serabutin.feature.taskfeed.FilterSheet
 import com.aibot.serabutin.feature.taskfeed.TaskFeedViewModel
-import com.aibot.serabutin.feature.services.ServiceBrowse
-import com.aibot.serabutin.core.designsystem.SegmentedTabs
-import androidx.compose.material.icons.outlined.Storefront
-import androidx.compose.material.icons.outlined.WorkOutline
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 
 /** Permintaan dari luar untuk membuka tab Cari (mis. dari kategori Beranda: buka Filter dengan kategori terpilih). */
 data class TasksRequest(
@@ -63,8 +55,12 @@ data class TasksRequest(
     val id: Long = System.nanoTime(),
 )
 
+/** Urutan yang bisa dipilih per segmen. */
+private val TASK_SORTS = listOf(BrowseSort.NEWEST, BrowseSort.PRICE_HIGH, BrowseSort.PRICE_LOW, BrowseSort.SOONEST)
+private val SERVICE_SORTS = listOf(BrowseSort.NEWEST, BrowseSort.PRICE_LOW, BrowseSort.PRICE_HIGH)
+
 /**
- * Tab Cari, dua segmen: "Tugas" (kolom cari, tab kategori, tombol Filter (bottom sheet), chip filter aktif, daftar tugas terbuka.
+ * Tab Cari: kolom cari di atas, toggle Tugas | Jasa, tab kategori, tombol Urutkan + Filter, lalu daftar kartu.
  * Tugas milik pengguna sendiri ada di tab Aktivitas.
  */
 @Composable
@@ -74,11 +70,14 @@ fun TasksScreen(
     onOpenTask: (String) -> Unit,
     onOpenService: (String) -> Unit,
     feed: TaskFeedViewModel = viewModel(),
+    services: ServiceListViewModel = viewModel(),
 ) {
     var segment by rememberSaveable { mutableIntStateOf(0) }   // 0 = Tugas, 1 = Jasa
     var showFilter by remember { mutableStateOf(false) }
+    var showSort by remember { mutableStateOf(false) }
     var sheetCategory by remember { mutableStateOf<String?>(null) }
     val state by feed.state.collectAsState()
+    val sv by services.state.collectAsState()
     val f = state.filter
 
     // Dibuka dari kategori Beranda: langsung buka Filter dengan kategori terpilih.
@@ -93,21 +92,32 @@ fun TasksScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Cari")
+        SearchBar(
+            query = if (segment == 0) f.query else sv.query,
+            onQuery = { if (segment == 0) feed.setQuery(it) else services.setQuery(it) },
+            modifier = Modifier.padding(horizontal = ScreenPadding).padding(top = 16.dp),
+            placeholder = if (segment == 0) "Cari tugas, keahlian, atau kota" else "Cari jasa, keahlian, atau kota",
+        )
         SegmentedTabs(
-            options = listOf("Tugas" to Icons.Outlined.WorkOutline, "Jasa" to Icons.Outlined.Storefront),
+            options = listOf("Cari tugas" to Icons.Outlined.WorkOutline, "Cari jasa" to Icons.Outlined.Storefront),
             selected = segment,
             onSelect = { segment = it },
-            modifier = Modifier.padding(horizontal = ScreenPadding),
+            modifier = Modifier.padding(horizontal = ScreenPadding).padding(top = 14.dp),
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
         Box(Modifier.weight(1f)) {
             if (segment == 1) {
-                ServiceBrowse(onOpenService = onOpenService)
+                ServiceBrowse(
+                    onOpenService = onOpenService,
+                    onOpenSort = { showSort = true },
+                    onOpenFilter = { sheetCategory = sv.category; showFilter = true },
+                    vm = services,
+                )
             } else {
                 BrowseTasks(
                     feed = feed,
                     onOpenTask = onOpenTask,
+                    onOpenSort = { showSort = true },
                     onOpenFilter = { sheetCategory = f.category; showFilter = true },
                 )
             }
@@ -115,90 +125,62 @@ fun TasksScreen(
     }
 
     if (showFilter) {
-        FilterSheet(
-            categories = feed.config.categories,
-            category = sheetCategory,
-            type = f.type,
-            onApply = { c, t -> feed.applyFilter(c, t); showFilter = false },
-            onDismiss = { showFilter = false },
+        if (segment == 0) {
+            FilterSheet(
+                categories = feed.config.categories,
+                category = sheetCategory,
+                type = f.type,
+                onApply = { c, t -> feed.applyFilter(c, t); showFilter = false },
+                onDismiss = { showFilter = false },
+            )
+        } else {
+            FilterSheet(
+                categories = services.config.categories,
+                category = sheetCategory,
+                type = sv.type,
+                onApply = { c, t -> services.applyFilter(c, t); showFilter = false },
+                onDismiss = { showFilter = false },
+                title = "Filter jasa",
+                typeLabel = "Jenis jasa",
+            )
+        }
+    }
+    if (showSort) {
+        val sorts = if (segment == 0) TASK_SORTS else SERVICE_SORTS
+        val current = if (segment == 0) f.sort else sv.sort
+        SortSheet(
+            options = sorts.map { if (segment == 0) it.taskLabel else it.serviceLabel },
+            selected = sorts.indexOf(current).coerceAtLeast(0),
+            onSelect = { i ->
+                if (segment == 0) feed.setSort(sorts[i]) else services.setSort(sorts[i])
+                showSort = false
+            },
+            onDismiss = { showSort = false },
         )
     }
 }
 
 @Composable
-private fun BrowseTasks(feed: TaskFeedViewModel, onOpenTask: (String) -> Unit, onOpenFilter: () -> Unit) {
+private fun BrowseTasks(feed: TaskFeedViewModel, onOpenTask: (String) -> Unit, onOpenSort: () -> Unit, onOpenFilter: () -> Unit) {
     val state by feed.state.collectAsState()
     val f = state.filter
     val side = Modifier.padding(horizontal = ScreenPadding)
-    val activeCount = (if (f.category != null) 1 else 0) + (if (f.type != null) 1 else 0)
+    // Kategori sudah terlihat di tab, jadi angka di tombol Filter hanya menghitung jenis tugas.
+    val filterCount = if (f.type != null) 1 else 0
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { SearchBar(f.query, feed::setQuery, side) }
-
-        // ---------- tab kategori (geser) ----------
-        item {
-            val tabs = listOf<String?>(null) + feed.config.categories
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = ScreenPadding),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                modifier = Modifier.padding(top = 12.dp),
-            ) {
-                items(tabs, key = { it ?: "__all" }) { c ->
-                    val sel = f.category == c
-                    Column(
-                        Modifier.clickable { feed.applyFilter(c, f.type) }.padding(vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            c?.let(::categoryShortName) ?: "Semua",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = if (sel) FontWeight.SemiBold else null,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Box(
-                            Modifier
-                                .width(24.dp)
-                                .height(3.dp)
-                                .background(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape),
-                        )
-                    }
-                }
-            }
-        }
-
-        // ---------- tombol Filter + chip filter aktif ----------
-        item {
-            Row(
-                side.padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FilterButton(activeCount, onOpenFilter)
-            }
-        }
-        if (activeCount > 0) {
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = ScreenPadding),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(top = 10.dp),
-                ) {
-                    f.category?.let { c -> item { ActiveChip(c) { feed.applyFilter(null, f.type) } } }
-                    f.type?.let { t ->
-                        item { ActiveChip(if (t == TaskType.ONLINE) "Online" else "Tatap muka") { feed.applyFilter(f.category, null) } }
-                    }
-                }
-            }
-        }
-
-        // ---------- daftar ----------
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { CategoryTabs(feed.config.categories, f.category, { feed.applyFilter(it, f.type) }) }
+        item { SortFilterRow(if (f.sort == BrowseSort.NEWEST) "Urutkan" else f.sort.taskLabel, onOpenSort, filterCount, onOpenFilter) }
         item {
             Text(
                 "${state.tasks?.size ?: 0} tugas terbuka",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = side.padding(top = 16.dp, bottom = 4.dp),
+                modifier = side,
             )
         }
         state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error, modifier = side) } }
@@ -213,49 +195,23 @@ private fun BrowseTasks(feed: TaskFeedViewModel, onOpenTask: (String) -> Unit, o
                     modifier = side.padding(vertical = 4.dp),
                 )
             }
-            else -> {
-                item { Hairline(side) }
-                items(tasks, key = { it.id }) { task ->
-                    TaskCard(task, onClick = { onOpenTask(task.id) }, showDivider = task.id != tasks.last().id)
-                }
-            }
+            else -> items(tasks, key = { it.id }) { task -> TaskBrowseCard(task) { onOpenTask(task.id) } }
         }
     }
 }
 
-/** Tombol Filter berbentuk pill; terisi primary + angka saat ada filter aktif. */
 @Composable
-private fun FilterButton(activeCount: Int, onClick: () -> Unit) {
-    val active = activeCount > 0
-    val fg = if (active) Color.White else MaterialTheme.colorScheme.onSurface
-    Surface(
+private fun TaskBrowseCard(task: Task, onClick: () -> Unit) {
+    BrowseCard(
+        category = task.category,
+        title = task.title,
+        price = formatRupiahShort(task.pay),
+        priceSuffix = null,
+        badge = "Terbuka",
+        place = if (task.type == TaskType.ONLINE) "Online" else task.address?.takeIf { it.isNotBlank() } ?: "Tatap muka",
+        time = timeAgo(task.createdAt),
+        owner = task.posterName,
+        verified = task.posterLevel >= 2,
         onClick = onClick,
-        shape = CircleShape,
-        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.height(40.dp),
-    ) {
-        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Tune, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Filter", style = MaterialTheme.typography.labelLarge, color = fg)
-            if (active) {
-                Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(20.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("$activeCount", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-    }
-}
-
-/** Chip filter aktif dengan tombol hapus. */
-@Composable
-private fun ActiveChip(label: String, onRemove: () -> Unit) {
-    Surface(onClick = onRemove, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.height(36.dp)) {
-        Row(Modifier.padding(start = 14.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.width(6.dp))
-            Icon(Icons.Outlined.Close, contentDescription = "Hapus filter", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-        }
-    }
+    )
 }

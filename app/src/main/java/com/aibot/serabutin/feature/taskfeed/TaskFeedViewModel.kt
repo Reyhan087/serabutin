@@ -17,7 +17,20 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class FeedFilter(val query: String = "", val category: String? = null, val type: TaskType? = null)
+/** Urutan daftar di tab Cari. Label beda untuk tugas (bayaran) dan jasa (harga). */
+enum class BrowseSort(val taskLabel: String, val serviceLabel: String) {
+    NEWEST("Terbaru", "Terbaru"),
+    PRICE_HIGH("Bayaran tertinggi", "Harga termahal"),
+    PRICE_LOW("Bayaran terendah", "Harga termurah"),
+    SOONEST("Mulai paling cepat", "Terbaru"),
+}
+
+data class FeedFilter(
+    val query: String = "",
+    val category: String? = null,
+    val type: TaskType? = null,
+    val sort: BrowseSort = BrowseSort.NEWEST,
+)
 
 data class TaskFeedUiState(
     val me: User? = null,
@@ -60,6 +73,13 @@ class TaskFeedViewModel : ViewModel() {
                     .any { it.lowercase().contains(q) }) &&
                     (f.category == null || t.category == f.category) &&
                     (f.type == null || t.type == f.type)
+            }.let { list ->
+                when (f.sort) {
+                    BrowseSort.NEWEST -> list.sortedByDescending { it.createdAt }
+                    BrowseSort.PRICE_HIGH -> list.sortedByDescending { it.pay }
+                    BrowseSort.PRICE_LOW -> list.sortedBy { it.pay }
+                    BrowseSort.SOONEST -> list.sortedBy { it.startAt }
+                }
             },
             forYou = forYou(others, user),
             topWorkers = top,
@@ -99,6 +119,7 @@ class TaskFeedViewModel : ViewModel() {
     fun toggleCategory(c: String) {
         filter.value = filter.value.copy(category = if (filter.value.category == c) null else c)
     }
+    fun setSort(v: BrowseSort) { filter.value = filter.value.copy(sort = v) }
     fun setType(t: TaskType?) { filter.value = filter.value.copy(type = t) }
     fun clearFilter() { filter.value = FeedFilter() }
 
