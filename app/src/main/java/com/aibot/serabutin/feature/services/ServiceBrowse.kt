@@ -137,12 +137,12 @@ private fun ServiceBrowseCard(s: Service, owner: User?, onClick: () -> Unit) {
             .background(Color.White)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .clickable(onClick = onClick)
-            .height(IntrinsicSize.Min)
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
-            Modifier.width(112.dp).fillMaxHeight().heightIn(min = 150.dp)
+            // Ukuran tetap: foto portrait tidak boleh membuat kartu jadi tinggi (gambar dipotong rapi).
+            Modifier.size(width = 112.dp, height = 156.dp)
                 .clip(RoundedCornerShape(16.dp)).background(style.tint.copy(alpha = 0.10f)),
             contentAlignment = Alignment.Center,
         ) {
