@@ -95,7 +95,7 @@ fun PostTaskScreen(
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (state.savedAsDraft) {
                 Text(
-                    "Tugas tersimpan sebagai Draf. Kamu bisa menerbitkannya nanti dari Tugas Saya.",
+                    "Tugas tersimpan sebagai Draf. Kamu bisa menerbitkannya nanti dari tab Aktivitas.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
