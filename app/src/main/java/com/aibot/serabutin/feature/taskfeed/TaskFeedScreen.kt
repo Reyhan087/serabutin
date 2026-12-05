@@ -105,6 +105,16 @@ import com.aibot.serabutin.feature.notifications.NotificationBell
 import com.aibot.serabutin.feature.profile.Avatar
 import com.aibot.serabutin.ui.theme.Amber40
 import java.util.Calendar
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Schedule
+import com.aibot.serabutin.core.designsystem.BrowseCard
+import com.aibot.serabutin.core.designsystem.RemoteImage
+import com.aibot.serabutin.core.util.formatRupiahShort
+import com.aibot.serabutin.core.util.timeAgo
+import com.aibot.serabutin.domain.model.Service
+import com.aibot.serabutin.domain.model.Task
 
 /**
  * Beranda. Susunan: sapaan ringkas → cari → saldo → ajakan pasang tugas → kategori →
@@ -121,6 +131,8 @@ fun TaskFeedScreen(
     onOpenProfile: () -> Unit,
     onOpenCategory: (String) -> Unit,
     onSeeAllCategories: () -> Unit = {},
+    onOpenBrowse: (segment: Int) -> Unit = {},
+    onOpenService: (String) -> Unit = {},
     viewModel: TaskFeedViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -128,19 +140,12 @@ fun TaskFeedScreen(
     val side = Modifier.padding(horizontal = ScreenPadding)
 
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
     var openGuide by remember { mutableStateOf<Guide?>(null) }
 
     UseBackdrop(BackdropStyle.Home)
 
     // Kolom cari dianggap "menempel" begitu sapaan (item 0) sudah tergulir keluar.
     val searchPinned by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-
-    // Posisi judul "Tugas terbuka" di daftar, untuk tombol "Cari tugas" di carousel.
-    // Harus mengikuti urutan item di bawah (hanya dipakai saat tidak sedang memfilter).
-    val tasksHeaderIndex = 6 + 1 +
-        (if (state.forYou.isNotEmpty() || state.tasks != null) 1 else 0) +
-        (if (state.me?.skills.isNullOrEmpty()) 1 else 0)
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -188,7 +193,7 @@ fun TaskFeedScreen(
             item {
                 PromoCarousel(
                     onPostTask = onPostTask,
-                    onFindTasks = { scope.launch { listState.animateScrollToItem(tasksHeaderIndex - 1) /* -1: judul tidak tertutup kolom cari yang menempel */ } },
+                    onFindTasks = { onOpenBrowse(0) },
                     onLearnMore = { openGuide = GUIDES.first { it.title == "Bayaran aman" } },
                     modifier = Modifier.padding(top = 16.dp),
                 )
@@ -210,7 +215,7 @@ fun TaskFeedScreen(
 
         // ---------- peluang buat kamu ----------
         if (!state.isFiltering) {
-            item { SectionHeader("Peluang buat kamu", side.padding(top = 24.dp), accent = true) }
+            item { ArrowHeader("Peluang buat kamu", side.padding(top = 24.dp)) { onOpenBrowse(0) } }
             if (state.forYou.isNotEmpty()) {
                 item {
                     LazyRow(
@@ -218,7 +223,7 @@ fun TaskFeedScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         // vertical padding di atas memberi ruang untuk bayangan tipis kartu
-                        items(state.forYou, key = { "fy-" + it.id }) { t -> TaskCardCompact(t, onClick = { onOpenTask(t.id) }) }
+                        items(state.forYou, key = { "fy-" + it.id }) { t -> HomeTaskCard(t, onClick = { onOpenTask(t.id) }) }
                     }
                 }
             } else if (state.tasks != null) {
@@ -246,17 +251,34 @@ fun TaskFeedScreen(
             }
         }
 
-        // ---------- tugas terbuka ----------
+        // ---------- jasa pilihan ----------
+        if (!state.isFiltering && state.services.isNotEmpty()) {
+            item { ArrowHeader("Jasa pilihan", side.padding(top = 24.dp)) { onOpenBrowse(1) } }
+            item {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(state.services, key = { "sv-" + it.id }) { sv -> HomeServiceCard(sv, onClick = { onOpenService(sv.id) }) }
+                }
+            }
+        }
+
+        // ---------- baru diposting (atau hasil pencarian) ----------
         item {
-            SectionHeader(
-                if (state.isFiltering) "Hasil pencarian (${state.tasks?.size ?: 0})" else "Tugas terbuka",
-                side.padding(top = 24.dp),
-                action = if (state.isFiltering) "Reset" else null,
-                onAction = viewModel::clearFilter,
-            )
+            if (state.isFiltering) {
+                SectionHeader(
+                    "Hasil pencarian (${state.tasks?.size ?: 0})",
+                    side.padding(top = 24.dp),
+                    action = "Reset",
+                    onAction = viewModel::clearFilter,
+                )
+            } else {
+                ArrowHeader("Baru diposting", side.padding(top = 24.dp)) { onOpenBrowse(0) }
+            }
         }
         state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error, modifier = side) } }
-        val tasks = state.tasks
+        val tasks = state.tasks?.let { list -> if (state.isFiltering) list else list.sortedByDescending { it.createdAt }.take(5) }
         when {
             tasks == null -> item {
                 Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -270,12 +292,20 @@ fun TaskFeedScreen(
                     modifier = side.padding(vertical = 4.dp),
                 )
             }
-            else -> {
-                item { Hairline(side) }
-                items(tasks, key = { it.id }) { task ->
-                    TaskCard(task, onClick = { onOpenTask(task.id) }, showDivider = task.id != tasks.last().id)
-                }
-                item { Hairline(side) }
+            else -> items(tasks, key = { it.id }) { task ->
+                BrowseCard(
+                    category = task.category,
+                    title = task.title,
+                    price = formatRupiahShort(task.pay),
+                    priceSuffix = null,
+                    badge = "Terbuka",
+                    place = if (task.type == TaskType.ONLINE) "Online" else task.address?.takeIf { it.isNotBlank() } ?: "Tatap muka",
+                    time = timeAgo(task.createdAt),
+                    owner = task.posterName,
+                    verified = task.posterLevel >= 2,
+                    onClick = { onOpenTask(task.id) },
+                    modifier = Modifier.padding(top = 12.dp),
+                )
             }
         }
 
@@ -362,6 +392,150 @@ private fun BalanceStrip(available: Long?, held: Long, onOpenWallet: () -> Unit,
                 modifier = Modifier.size(20.dp),
             )
         }
+    }
+}
+
+// ================================================================ kartu horizontal
+
+/** Judul bagian + tombol panah bulat di kanan (membuka daftar lengkap di tab Cari). */
+@Composable
+private fun ArrowHeader(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = Color.White,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.size(44.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "Lihat semua $title", modifier = Modifier.size(20.dp))
+            }
+        }
+    }
+}
+
+private val HOME_CARD_WIDTH = 250.dp
+
+/** Kartu tugas di "Peluang buat kamu": pita atas berwarna (kategori + Terbuka), lalu judul dan info. */
+@Composable
+private fun HomeTaskCard(task: Task, onClick: () -> Unit) {
+    val style = categoryStyle(task.category)
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        Modifier
+            .width(HOME_CARD_WIDTH)
+            .clip(shape)
+            .background(Color.White)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().background(style.tint.copy(alpha = 0.10f)).padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SmallPill(categoryShortName(task.category), style.tint, filled = true)
+            SmallPill("Terbuka", MaterialTheme.colorScheme.primary, filled = false)
+        }
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                task.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                minLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(formatRupiahShort(task.pay), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+            CardMeta(Icons.Outlined.LocationOn, if (task.type == TaskType.ONLINE) "Online" else task.address?.takeIf { it.isNotBlank() } ?: "Tatap muka")
+            CardMeta(Icons.Outlined.Schedule, timeAgo(task.createdAt))
+            CardMeta(Icons.Outlined.PersonOutline, task.posterName)
+            if (task.posterLevel >= 2) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Verified, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Terverifikasi", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+    }
+}
+
+/** Kartu jasa di "Jasa pilihan": sampul (foto portofolio pertama atau ikon kategori), lalu judul dan info. */
+@Composable
+private fun HomeServiceCard(service: Service, onClick: () -> Unit) {
+    val style = categoryStyle(service.category)
+    val shape = RoundedCornerShape(20.dp)
+    val cheapest = service.activePackages.minByOrNull { it.price }
+    Column(
+        Modifier
+            .width(HOME_CARD_WIDTH)
+            .clip(shape)
+            .background(Color.White)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .clickable(onClick = onClick),
+    ) {
+        Box(Modifier.fillMaxWidth().height(130.dp).background(style.tint.copy(alpha = 0.10f))) {
+            val cover = service.photoUrls.firstOrNull()
+            if (cover != null) {
+                RemoteImage(cover, Modifier.fillMaxSize())
+            } else {
+                Box(Modifier.align(Alignment.Center).size(64.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(style.icon, contentDescription = null, tint = style.tint, modifier = Modifier.size(32.dp))
+                }
+            }
+            SmallPill(
+                "Jasa ${categoryShortName(service.category)}",
+                MaterialTheme.colorScheme.primary,
+                filled = true,
+                modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
+                solid = true,
+            )
+        }
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                service.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                minLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text("Mulai ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(formatRupiahShort(service.priceFrom), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+            }
+            cheapest?.estimate?.takeIf { it.isNotBlank() }?.let { CardMeta(Icons.Outlined.Schedule, it) }
+            CardMeta(Icons.Outlined.LocationOn, if (service.type == TaskType.ONLINE) "Online" else service.area.ifBlank { "Tatap muka" })
+            CardMeta(Icons.Outlined.PersonOutline, service.ownerName)
+        }
+    }
+}
+
+/** Label kecil berbentuk kapsul. solid = latar putih (di atas foto). */
+@Composable
+private fun SmallPill(text: String, color: Color, filled: Boolean, modifier: Modifier = Modifier, solid: Boolean = false) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = color,
+        maxLines = 1,
+        modifier = modifier
+            .clip(CircleShape)
+            .background(if (solid) Color.White else if (filled) Color.White.copy(alpha = 0.7f) else Color.Transparent)
+            .border(1.dp, if (filled && !solid) Color.Transparent else color, CircleShape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun CardMeta(icon: ImageVector, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

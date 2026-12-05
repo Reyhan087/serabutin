@@ -350,6 +350,11 @@ private fun MainScreen(
                         tasksRequest = TasksRequest(allCategories = true)
                         tabNav.navigateToTab(Routes.BROWSE)
                     },
+                    onOpenBrowse = { seg ->
+                        tasksRequest = TasksRequest(segment = seg)
+                        tabNav.navigateToTab(Routes.BROWSE)
+                    },
+                    onOpenService = onOpenService,
                 )
             }
             composable(Routes.BROWSE) {

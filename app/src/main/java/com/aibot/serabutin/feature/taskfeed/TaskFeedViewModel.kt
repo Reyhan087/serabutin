@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aibot.serabutin.core.config.AppConfig
 import com.aibot.serabutin.di.AppContainer
+import com.aibot.serabutin.domain.model.Service
 import com.aibot.serabutin.domain.model.Task
 import com.aibot.serabutin.domain.model.TaskType
 import com.aibot.serabutin.domain.model.User
@@ -42,6 +43,7 @@ data class TaskFeedUiState(
     val tasks: List<Task>? = null,           // hasil filter, null = memuat
     val forYou: List<Task> = emptyList(),    // cocok dengan keahlian/kota
     val topWorkers: List<User> = emptyList(),
+    val services: List<Service> = emptyList(),   // jasa pilihan di Beranda (bukan milik sendiri)
     val filter: FeedFilter = FeedFilter(),
     val error: String? = null,
 ) {
@@ -66,7 +68,13 @@ class TaskFeedViewModel : ViewModel() {
     private val source = AppContainer.taskRepository.observeOpenTasks()
         .catch { e -> error.value = "Gagal memuat tugas: ${e.message}"; emit(emptyList()) }
 
-    val state: StateFlow<TaskFeedUiState> = combine(source, filter, me, wallet, combine(error, topWorkers) { e, t -> e to t }) { all, f, user, w, (err, top) ->
+    private val services = AppContainer.serviceRepository.observeActive()
+        .catch { emit(emptyList()) }
+
+    val state: StateFlow<TaskFeedUiState> = combine(
+        source, filter, me, wallet,
+        combine(error, topWorkers, services) { e, t, s -> Triple(e, t, s) },
+    ) { all, f, user, w, (err, top, svc) ->
         val others = all.filter { it.posterId != uid }
         val q = f.query.trim().lowercase()
         TaskFeedUiState(
@@ -87,6 +95,7 @@ class TaskFeedViewModel : ViewModel() {
             },
             forYou = forYou(others, user),
             topWorkers = top,
+            services = svc.filter { it.ownerId != uid }.take(10),
             filter = f,
             error = err,
         )
