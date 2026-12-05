@@ -58,29 +58,64 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Satu pilihan status di halaman daftar (pill). [statuses] null = semua. */
+data class StatusFilter(val label: String, val statuses: Set<TaskStatus>?)
+
 /** Bagian daftar yang dibuka dari menu Aktivitas. */
-enum class MyTasksSection(val title: String, val subtitle: String) {
-    POSTED("Tugas yang kamu pasang", "Draf, tugas terbuka, dan yang sedang dikerjakan orang lain."),
-    REVIEW("Perlu ditinjau", "Hasil kerja yang menunggu persetujuanmu."),
-    WORKING("Tugas yang kamu kerjakan", "Tugas yang kamu dapatkan dan sedang berjalan."),
-    DONE("Tugas selesai", "Riwayat tugas yang sudah selesai, sebagai pemberi tugas maupun penggarap."),
-    DISPUTES("Sengketa", "Masalah yang sedang atau sudah ditinjau admin."),
+enum class MyTasksSection(val title: String, val subtitle: String, val filters: List<StatusFilter>) {
+    POSTED(
+        "Tugas yang kamu pasang", "Tugas yang kamu pasang sebagai pemberi tugas.",
+        listOf(
+            StatusFilter("Semua", null),
+            StatusFilter("Draf", setOf(TaskStatus.DRAFT)),
+            StatusFilter("Terbuka", setOf(TaskStatus.OPEN)),
+            StatusFilter("Berjalan", setOf(TaskStatus.IN_PROGRESS, TaskStatus.REVISION)),
+            StatusFilter("Perlu ditinjau", setOf(TaskStatus.SUBMITTED)),
+            StatusFilter("Selesai", setOf(TaskStatus.COMPLETED)),
+            StatusFilter("Batal/Masalah", setOf(TaskStatus.CANCELLED, TaskStatus.DISPUTED, TaskStatus.RESOLVED)),
+        ),
+    ),
+    WORKING(
+        "Tugas yang kamu kerjakan", "Tugas yang kamu dapatkan sebagai penggarap.",
+        listOf(
+            StatusFilter("Semua", null),
+            StatusFilter("Berjalan", setOf(TaskStatus.IN_PROGRESS)),
+            StatusFilter("Revisi", setOf(TaskStatus.REVISION)),
+            StatusFilter("Ditinjau", setOf(TaskStatus.SUBMITTED)),
+            StatusFilter("Selesai", setOf(TaskStatus.COMPLETED)),
+            StatusFilter("Masalah", setOf(TaskStatus.DISPUTED, TaskStatus.RESOLVED)),
+        ),
+    ),
+    DISPUTES("Sengketa", "Masalah yang sedang atau sudah ditinjau admin.", emptyList()),
 }
 
 internal val FINISHED = setOf(TaskStatus.COMPLETED, TaskStatus.CANCELLED, TaskStatus.RESOLVED)
 internal val DISPUTE = setOf(TaskStatus.DISPUTED, TaskStatus.RESOLVED)
 
-/** Daftar tugas untuk satu bagian Aktivitas. */
+/** Semua tugas milik satu bagian (sebelum disaring pill). null = masih memuat. */
+internal fun MyTasksUiState.tasksFor(section: MyTasksSection): List<Task>? = when (section) {
+    MyTasksSection.POSTED -> posted
+    MyTasksSection.WORKING -> working
+    MyTasksSection.DISPUTES -> posted?.let { (it + working).filter { t -> t.status in DISPUTE }.distinctBy { t -> t.id } }
+}
+
+/**
+ * Daftar tugas untuk satu bagian Aktivitas, disaring [filter].
+ * [empty] ditampilkan kalau daftar kosong.
+ */
 @Composable
 fun MyTasksContent(
     section: MyTasksSection,
+    filter: StatusFilter?,
     onOpenApplicants: (String) -> Unit,
     onOpenProgress: (String) -> Unit,
+    empty: @Composable () -> Unit,
     viewModel: MyTasksViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
     var confirmCancel by remember { mutableStateOf<Task?>(null) }
     val side = Modifier.padding(horizontal = ScreenPadding)
+    val list = state.tasksFor(section)?.filter { filter?.statuses == null || it.status in filter.statuses }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
 
@@ -102,54 +137,28 @@ fun MyTasksContent(
             }
         }
 
-        val posted = state.posted
-        when (section) {
-            MyTasksSection.POSTED, MyTasksSection.REVIEW -> {
-                val list = if (section == MyTasksSection.REVIEW) posted?.filter { it.status == TaskStatus.SUBMITTED } else posted
-                when {
-                    list == null -> item { Loading() }
-                    list.isEmpty() -> item {
-                        EmptyText(
-                            if (section == MyTasksSection.REVIEW) "Belum ada hasil kerja yang menunggu persetujuanmu."
-                            else "Belum ada tugas. Tekan tombol + di bawah untuk membuat tugas pertamamu.",
-                            side,
-                        )
-                    }
-                    else -> {
-                        item { Hairline(side) }
-                        items(list, key = { it.id }) { task ->
-                            PostedTaskRow(
-                                task = task,
-                                busy = state.busyTaskId == task.id,
-                                onPublish = { viewModel.publish(task.id) },
-                                onCancel = { confirmCancel = task },
-                                onDelete = { viewModel.deleteDraft(task.id) },
-                                onApplicants = { onOpenApplicants(task.id) },
-                                onProgress = { onOpenProgress(task.id) },
-                            )
-                            Hairline(side)
-                        }
-                    }
+        when {
+            list == null -> item { Loading() }
+            list.isEmpty() -> item { empty() }
+            section == MyTasksSection.POSTED -> {
+                item { Hairline(side) }
+                items(list, key = { it.id }) { task ->
+                    PostedTaskRow(
+                        task = task,
+                        busy = state.busyTaskId == task.id,
+                        onPublish = { viewModel.publish(task.id) },
+                        onCancel = { confirmCancel = task },
+                        onDelete = { viewModel.deleteDraft(task.id) },
+                        onApplicants = { onOpenApplicants(task.id) },
+                        onProgress = { onOpenProgress(task.id) },
+                    )
+                    Hairline(side)
                 }
             }
             else -> {
-                val list = when (section) {
-                    MyTasksSection.WORKING -> state.working.filter { it.status !in FINISHED }
-                    MyTasksSection.DONE -> (posted.orEmpty() + state.working).filter { it.status == TaskStatus.COMPLETED }.distinctBy { it.id }
-                    else -> (posted.orEmpty() + state.working).filter { it.status in DISPUTE }.distinctBy { it.id }
-                }
-                val empty = when (section) {
-                    MyTasksSection.WORKING -> "Belum ada. Lamar tugas di tab Cari, tugas yang kamu dapatkan muncul di sini."
-                    MyTasksSection.DONE -> "Belum ada tugas yang selesai."
-                    else -> "Tidak ada sengketa. Semoga tetap begitu."
-                }
-                if (list.isEmpty()) {
-                    item { EmptyText(empty, side) }
-                } else {
-                    item { Hairline(side) }
-                    items(list, key = { "w-" + it.id }) { task ->
-                        TaskCard(task, onClick = { onOpenProgress(task.id) }, showStatus = true)
-                    }
+                item { Hairline(side) }
+                items(list, key = { "w-" + it.id }) { task ->
+                    TaskCard(task, onClick = { onOpenProgress(task.id) }, showStatus = true)
                 }
             }
         }

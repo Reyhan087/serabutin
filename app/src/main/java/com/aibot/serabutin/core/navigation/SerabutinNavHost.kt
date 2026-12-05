@@ -62,7 +62,9 @@ import com.aibot.serabutin.feature.auth.LoginScreen
 import com.aibot.serabutin.feature.auth.SplashScreen
 import com.aibot.serabutin.feature.auth.StartDestination
 import com.aibot.serabutin.feature.mytasks.ActivityScreen
-import com.aibot.serabutin.feature.services.MyServicesScreen
+import com.aibot.serabutin.feature.services.HUB_LISTING
+import com.aibot.serabutin.feature.services.HUB_ORDERS
+import com.aibot.serabutin.feature.services.ServicesHubScreen
 import com.aibot.serabutin.feature.services.ServiceDetailScreen
 import com.aibot.serabutin.feature.services.ServiceFormScreen
 import com.aibot.serabutin.feature.mytasks.MyTaskListScreen
@@ -88,6 +90,11 @@ import com.aibot.serabutin.feature.wallet.WalletScreen
 @Composable
 fun SerabutinNavHost(modifier: Modifier = Modifier) {
     val nav = rememberNavController()
+    // Kembali ke layar utama lalu buka tab tertentu (mis. Cari dari halaman daftar).
+    fun backToMainTab(tab: String) {
+        runCatching { nav.getBackStackEntry(Routes.MAIN).savedStateHandle[KEY_OPEN_TAB] = tab }
+        nav.popBackStack(Routes.MAIN, inclusive = false)
+    }
     NavHost(nav, startDestination = Routes.SPLASH, modifier = modifier) {
         composable(Routes.SPLASH) {
             SplashScreen(onDecided = { dest ->
@@ -123,19 +130,28 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 onOpenProgress = { id -> nav.navigate(Routes.progress(id)) },
                 onOpenNotifications = { nav.navigate(Routes.NOTIFICATIONS) },
                 onOpenProfile = { nav.navigate(Routes.PROFILE) },
-                onOpenSection = { section -> nav.navigate(Routes.myList(section.name)) },
+                onOpenSection = { section, filter -> nav.navigate(Routes.myList(section.name, filter)) },
                 onOpenVerification = { nav.navigate(Routes.VERIFICATION) },
                 onOfferService = { nav.navigate(Routes.serviceForm()) },
-                onOpenMyServices = { nav.navigate(Routes.MY_SERVICES) },
+                onOpenMyServices = { nav.navigate(Routes.servicesHub(HUB_LISTING)) },
+                onOpenServiceOrders = { nav.navigate(Routes.servicesHub(HUB_ORDERS)) },
                 onOpenService = { id -> nav.navigate(Routes.serviceDetail(id)) },
             )
         }
-        composable(Routes.MY_SERVICES) {
-            MyServicesScreen(
+        composable(
+            Routes.SERVICES_HUB,
+            arguments = listOf(navArgument("tab") { type = NavType.IntType; defaultValue = HUB_ORDERS }),
+        ) { entry ->
+            ServicesHubScreen(
+                initialTab = entry.arguments?.getInt("tab") ?: HUB_ORDERS,
                 onBack = { nav.popBackStack() },
+                onFindServices = { backToMainTab(Routes.BROWSE_SERVICES) },
                 onNewService = { nav.navigate(Routes.serviceForm()) },
                 onEditService = { id -> nav.navigate(Routes.serviceForm(id)) },
                 onOpenService = { id -> nav.navigate(Routes.serviceDetail(id)) },
+                onOpenTask = { id -> nav.navigate(Routes.taskDetail(id)) },
+                onOpenApplicants = { id -> nav.navigate(Routes.applicants(id)) },
+                onOpenProgress = { id -> nav.navigate(Routes.progress(id)) },
             )
         }
         composable(
@@ -147,7 +163,7 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 onSaved = {
                     // Setelah disimpan: tampilkan Jasa saya (tanpa menumpuk formulir di belakang)
                     nav.popBackStack()
-                    if (nav.currentDestination?.route == Routes.MAIN) nav.navigate(Routes.MY_SERVICES)
+                    if (nav.currentDestination?.route == Routes.MAIN) nav.navigate(Routes.servicesHub(HUB_LISTING))
                 },
             )
         }
@@ -163,14 +179,20 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
         }
         composable(
             Routes.MY_LIST,
-            arguments = listOf(navArgument("section") { type = NavType.StringType }),
+            arguments = listOf(
+                navArgument("section") { type = NavType.StringType },
+                navArgument("filter") { type = NavType.IntType; defaultValue = 0 },
+            ),
         ) { entry ->
             val section = entry.arguments?.getString("section")
                 ?.let { name -> MyTasksSection.entries.firstOrNull { it.name == name } }
                 ?: MyTasksSection.POSTED
             MyTaskListScreen(
                 section = section,
+                initialFilter = entry.arguments?.getInt("filter") ?: 0,
                 onBack = { nav.popBackStack() },
+                onPostTask = { nav.navigate(Routes.POST_TASK) },
+                onFindTasks = { backToMainTab(Routes.BROWSE) },
                 onOpenApplicants = { id -> nav.navigate(Routes.applicants(id)) },
                 onOpenProgress = { id -> nav.navigate(Routes.progress(id)) },
             )
@@ -284,10 +306,11 @@ private fun MainScreen(
     onOpenProgress: (String) -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenProfile: () -> Unit,
-    onOpenSection: (MyTasksSection) -> Unit,
+    onOpenSection: (MyTasksSection, Int) -> Unit,
     onOpenVerification: () -> Unit,
     onOfferService: () -> Unit,
     onOpenMyServices: () -> Unit,
+    onOpenServiceOrders: () -> Unit,
     onOpenService: (String) -> Unit,
 ) {
     val tabNav = rememberNavController()
@@ -295,7 +318,12 @@ private fun MainScreen(
     var tasksRequest by remember { mutableStateOf<TasksRequest?>(null) }
     LaunchedEffect(openTab) {
         if (openTab != null) {
-            tabNav.navigateToTab(openTab)
+            if (openTab == Routes.BROWSE_SERVICES) {
+                tasksRequest = TasksRequest(segment = 1)
+                tabNav.navigateToTab(Routes.BROWSE)
+            } else {
+                tabNav.navigateToTab(openTab)
+            }
             onTabOpened()
         }
     }
@@ -327,6 +355,7 @@ private fun MainScreen(
                     onPostTask = onPostTask,
                     onOfferService = onOfferService,
                     onOpenMyServices = onOpenMyServices,
+                    onOpenServiceOrders = onOpenServiceOrders,
                     onOpenSection = onOpenSection,
                     onOpenNotifications = onOpenNotifications,
                     onOpenVerification = onOpenVerification,

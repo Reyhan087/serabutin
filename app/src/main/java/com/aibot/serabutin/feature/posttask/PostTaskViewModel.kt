@@ -140,6 +140,8 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
                 durationMin = s.durationMin,
                 location = if (s.type == TaskType.ONSITE) s.location else null,
                 address = if (s.type == TaskType.ONSITE) s.address.trim() else null,
+                serviceId = service?.id,
+                serviceOwnerId = service?.ownerId,
             )
             val repo = AppContainer.taskRepository
             val taskId = runCatching { repo.createDraft(input, poster) }.getOrElse { e ->

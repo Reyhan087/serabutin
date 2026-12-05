@@ -29,6 +29,8 @@ data class NewTask(
     val durationMin: Int,
     val location: GeoPoint?,    // wajib untuk ONSITE
     val address: String?,
+    val serviceId: String? = null,       // dari "Pesan jasa"
+    val serviceOwnerId: String? = null,
 )
 
 /** Saldo tidak cukup untuk menerbitkan tugas. [shortBy] = kekurangannya. */
@@ -70,6 +72,10 @@ class TaskRepository(private val db: FirebaseFirestore) {
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp(),
         )
+        if (input.serviceId != null) {
+            data["serviceId"] = input.serviceId
+            data["serviceOwnerId"] = input.serviceOwnerId
+        }
         ref.set(data).await()
         return ref.id
     }
@@ -189,6 +195,19 @@ class TaskRepository(private val db: FirebaseFirestore) {
     }
 
     /** Tugas yang sedang/pernah dikerjakan [uid] sebagai penggarap. */
+    /** Pesanan masuk: tugas yang dibuat orang lain dari jasa milik [uid]. */
+    fun observeServiceOrdersFor(uid: String): Flow<List<Task>> = callbackFlow {
+        val reg = tasks.whereEqualTo("serviceOwnerId", uid).addSnapshotListener { snap, err ->
+            if (err != null) { close(err); return@addSnapshotListener }
+            trySend(
+                snap?.documents.orEmpty().mapNotNull { it.toTaskOrNull() }
+                    .filter { it.status != TaskStatus.DRAFT }
+                    .sortedByDescending { it.createdAt }
+            )
+        }
+        awaitClose { reg.remove() }
+    }
+
     fun observeWorkingOn(uid: String): Flow<List<Task>> = callbackFlow {
         val reg = tasks.whereEqualTo("workerId", uid).addSnapshotListener { snap, err ->
             if (err != null) { close(err); return@addSnapshotListener }
@@ -398,5 +417,7 @@ fun DocumentSnapshot.toTaskOrNull(): Task? = runCatching {
         revisionNote = getString("revisionNote"),
         submittedAt = getTimestamp("submittedAt")?.toDate()?.time,
         createdAt = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
+        serviceId = getString("serviceId"),
+        serviceOwnerId = getString("serviceOwnerId"),
     )
 }.getOrNull()

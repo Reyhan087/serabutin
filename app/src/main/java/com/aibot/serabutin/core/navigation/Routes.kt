@@ -13,8 +13,8 @@ object Routes {
     const val MY_TASKS = "my_tasks"    // Aktivitas (S-09 Tugas Saya)
     const val WALLET = "wallet"        // S-14 Dompet
 
-    const val MY_LIST = "my_list/{section}"   // daftar satu bagian Aktivitas
-    fun myList(section: String) = "my_list/$section"
+    const val MY_LIST = "my_list/{section}?filter={filter}"   // daftar satu bagian Aktivitas
+    fun myList(section: String, filter: Int = 0) = "my_list/$section?filter=$filter"
 
     const val PROFILE = "profile"      // layar penuh, dibuka dari tombol profil di Beranda
 
@@ -28,7 +28,11 @@ object Routes {
     fun serviceDetail(id: String) = "service/$id"
     const val SERVICE_FORM = "service_form?serviceId={serviceId}"
     fun serviceForm(id: String? = null) = if (id == null) "service_form" else "service_form?serviceId=$id"
-    const val MY_SERVICES = "my_services"
+    const val SERVICES_HUB = "services_hub?tab={tab}"   // Jasa: Pesanan | Jasa saya
+    fun servicesHub(tab: Int) = "services_hub?tab=$tab"
+
+    /** Nilai khusus untuk membuka tab Cari langsung di segmen Jasa. */
+    const val BROWSE_SERVICES = "browse_services"
     const val APPLICANTS = "applicants/{taskId}" // S-17
     const val PROGRESS = "progress/{taskId}"     // S-10 Pengerjaan + S-18 Tinjau Hasil
     const val SUBMIT_PROOF = "proof/{taskId}"    // S-12

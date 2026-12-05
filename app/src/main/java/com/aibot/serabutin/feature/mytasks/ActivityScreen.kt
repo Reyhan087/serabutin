@@ -22,12 +22,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.RateReview
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Storefront
-import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material3.Button
@@ -55,6 +54,9 @@ import com.aibot.serabutin.domain.model.TaskStatus
 import com.aibot.serabutin.feature.services.MyServicesViewModel
 import com.aibot.serabutin.ui.theme.Sky50
 
+/** Indeks pill "Perlu ditinjau" di daftar tugas yang kamu pasang. */
+val REVIEW_FILTER = MyTasksSection.POSTED.filters.indexOfFirst { it.label == "Perlu ditinjau" }.coerceAtLeast(0)
+
 /**
  * Tab Aktivitas: header, dua tombol aksi, lalu menu dikelompokkan per peran
  * (pemberi tugas, penggarap, lainnya). Tiap baris membuka daftar tugas yang sesuai.
@@ -64,7 +66,8 @@ fun ActivityScreen(
     onPostTask: () -> Unit,
     onOfferService: () -> Unit,
     onOpenMyServices: () -> Unit,
-    onOpenSection: (MyTasksSection) -> Unit,
+    onOpenServiceOrders: () -> Unit,
+    onOpenSection: (MyTasksSection, Int) -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenVerification: () -> Unit,
     viewModel: MyTasksViewModel = viewModel(),
@@ -103,26 +106,28 @@ fun ActivityScreen(
 
         GroupLabel("Sebagai pemberi tugas")
         MenuGroup {
+            val toReview = posted.count { it.status == TaskStatus.SUBMITTED }
             MenuRow(
-                Icons.Outlined.Inventory2, MyTasksSection.POSTED,
-                count = posted.count { it.status !in FINISHED },
-                onClick = { onOpenSection(MyTasksSection.POSTED) },
+                Icons.Outlined.Inventory2,
+                MyTasksSection.POSTED.title,
+                if (toReview > 0) "$toReview hasil kerja menunggu persetujuanmu." else "Tugas yang kamu pasang dan cari penggarapnya.",
+                onClick = { onOpenSection(MyTasksSection.POSTED, if (toReview > 0) REVIEW_FILTER else 0) },
+                count = if (toReview > 0) toReview else posted.count { it.status !in FINISHED },
+                highlight = toReview > 0,
             )
             RowDivider()
             MenuRow(
-                Icons.Outlined.RateReview, MyTasksSection.REVIEW,
-                count = posted.count { it.status == TaskStatus.SUBMITTED },
-                highlight = true,
-                onClick = { onOpenSection(MyTasksSection.REVIEW) },
+                Icons.Outlined.ShoppingBag, "Order jasa", "Jasa yang kamu pesan, plus pesanan yang masuk ke jasamu.",
+                onClick = onOpenServiceOrders,
             )
         }
 
         GroupLabel("Sebagai penggarap")
         MenuGroup {
             MenuRow(
-                Icons.Outlined.WorkOutline, MyTasksSection.WORKING,
+                Icons.Outlined.WorkOutline, MyTasksSection.WORKING.title, "Tugas yang kamu dapatkan dan sedang berjalan.",
+                onClick = { onOpenSection(MyTasksSection.WORKING, 0) },
                 count = state.working.count { it.status !in FINISHED },
-                onClick = { onOpenSection(MyTasksSection.WORKING) },
             )
             RowDivider()
             MenuRow(
@@ -130,20 +135,14 @@ fun ActivityScreen(
                 onClick = onOpenMyServices,
                 count = myServices.list.orEmpty().count { it.active },
             )
-            RowDivider()
-            MenuRow(
-                Icons.Outlined.TaskAlt, MyTasksSection.DONE,
-                count = all.count { it.status == TaskStatus.COMPLETED },
-                onClick = { onOpenSection(MyTasksSection.DONE) },
-            )
         }
 
         GroupLabel("Lainnya")
         MenuGroup {
             MenuRow(
-                Icons.Outlined.Gavel, MyTasksSection.DISPUTES,
+                Icons.Outlined.Gavel, MyTasksSection.DISPUTES.title, MyTasksSection.DISPUTES.subtitle,
+                onClick = { onOpenSection(MyTasksSection.DISPUTES, 0) },
                 count = all.count { it.status == TaskStatus.DISPUTED },
-                onClick = { onOpenSection(MyTasksSection.DISPUTES) },
             )
             RowDivider()
             MenuRow(Icons.Outlined.Notifications, "Notifikasi", "Kabar terbaru soal tugas dan pembayaranmu.", onClick = onOpenNotifications)
@@ -180,10 +179,6 @@ private fun MenuGroup(content: @Composable () -> Unit) {
 
 @Composable
 private fun RowDivider() = Hairline(Modifier.padding(end = 16.dp), inset = 16.dp + 40.dp + 14.dp)
-
-@Composable
-private fun MenuRow(icon: ImageVector, section: MyTasksSection, count: Int, onClick: () -> Unit, highlight: Boolean = false) =
-    MenuRow(icon, section.title, section.subtitle, onClick, count, highlight)
 
 @Composable
 private fun MenuRow(

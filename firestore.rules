@@ -188,6 +188,7 @@ service cloud.firestore {
       allow read: if signedIn() && (resource.data.status == 'OPEN'
         || resource.data.posterId == uid()
         || resource.data.workerId == uid()
+        || resource.data.serviceOwnerId == uid()   // pesanan masuk ke jasa miliknya
         || isAdmin());
       allow create: if signedIn()
         && request.resource.data.posterId == uid()
@@ -195,7 +196,11 @@ service cloud.firestore {
         && me().get('suspended', false) == false
         && request.resource.data.posterLevel == me().level
         && request.resource.data.pay is int && request.resource.data.pay > 0
-        && request.resource.data.type in ['ONLINE', 'ONSITE'];
+        && request.resource.data.type in ['ONLINE', 'ONSITE']
+        // pesan jasa: serviceOwnerId harus pemilik jasa yang dipesan
+        && (request.resource.data.get('serviceId', null) == null
+            || get(/databases/$(db)/documents/services/$(request.resource.data.serviceId)).data.ownerId
+               == request.resource.data.serviceOwnerId);
       allow delete: if signedIn() && resource.data.posterId == uid() && resource.data.status == 'DRAFT';
       allow update: if isAdmin() || okTransition(taskId, resource.data, request.resource.data);
 
@@ -242,7 +247,7 @@ service cloud.firestore {
       return
         // edit draf: data poster, status, dan biaya tidak boleh diubah
         (poster && a.status == 'DRAFT' && b.status == 'DRAFT'
-          && !changed.hasAny(['posterId', 'posterName', 'posterLevel', 'status', 'feePercent', 'feeAmount', 'workerId']))
+          && !changed.hasAny(['posterId', 'posterName', 'posterLevel', 'status', 'feePercent', 'feeAmount', 'workerId', 'serviceId', 'serviceOwnerId']))
         // terbitkan: biaya sesuai config, dana pindah ke held di transaksi yang sama
      || (poster && a.status == 'DRAFT' && b.status == 'OPEN'
           && changed.hasOnly(['status', 'feePercent', 'feeAmount', 'updatedAt'])

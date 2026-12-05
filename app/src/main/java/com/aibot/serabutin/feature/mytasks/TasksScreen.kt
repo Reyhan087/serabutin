@@ -58,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 /** Permintaan dari luar untuk membuka tab Cari (mis. dari kategori Beranda: buka Filter dengan kategori terpilih). */
 data class TasksRequest(
     val category: String? = null,
+    val segment: Int = 0,        // 0 = Tugas, 1 = Jasa
     val openFilter: Boolean = false,
     val id: Long = System.nanoTime(),
 )
@@ -83,7 +84,7 @@ fun TasksScreen(
     // Dibuka dari kategori Beranda: langsung buka Filter dengan kategori terpilih.
     LaunchedEffect(request?.id) {
         val r = request ?: return@LaunchedEffect
-        segment = 0
+        segment = r.segment
         if (r.openFilter) {
             sheetCategory = r.category
             showFilter = true

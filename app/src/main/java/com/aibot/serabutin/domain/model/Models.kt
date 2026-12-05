@@ -55,6 +55,9 @@ data class Task(
     val revisionNote: String? = null,
     val submittedAt: Long? = null,
     val createdAt: Long = 0,
+    // Diisi kalau tugas dibuat dari "Pesan jasa"
+    val serviceId: String? = null,
+    val serviceOwnerId: String? = null,
 )
 
 enum class ApplicationStatus { PENDING, ACCEPTED, WITHDRAWN }

@@ -181,3 +181,43 @@ class ServiceDetailViewModel(savedState: SavedStateHandle) : ViewModel() {
         }
     }
 }
+
+// ------------------------------------------------------------------ pesanan jasa
+
+/** Satu pesanan jasa: tugas yang dibuat dari "Pesan jasa". [incoming] = masuk ke jasa milik saya. */
+data class ServiceOrder(val task: com.aibot.serabutin.domain.model.Task, val incoming: Boolean)
+
+data class ServiceOrdersState(
+    val mine: List<com.aibot.serabutin.domain.model.Task>? = null,
+    val incoming: List<com.aibot.serabutin.domain.model.Task>? = null,
+    val error: String? = null,
+) {
+    val orders: List<ServiceOrder>? get() {
+        val m = mine ?: return null
+        val i = incoming ?: return null
+        return (m.map { ServiceOrder(it, false) } + i.map { ServiceOrder(it, true) })
+            .sortedByDescending { it.task.createdAt }
+    }
+}
+
+class ServiceOrdersViewModel : ViewModel() {
+    val uid = AppContainer.authRepository.currentUid
+    private val _state = MutableStateFlow(ServiceOrdersState())
+    val state: StateFlow<ServiceOrdersState> = _state
+
+    init {
+        val u = uid
+        if (u == null) _state.update { it.copy(mine = emptyList(), incoming = emptyList()) } else {
+            viewModelScope.launch {
+                AppContainer.taskRepository.observePostedBy(u)
+                    .catch { e -> _state.update { it.copy(mine = emptyList(), error = "Gagal memuat: ${e.message}") } }
+                    .collect { list -> _state.update { it.copy(mine = list.filter { t -> t.serviceId != null }) } }
+            }
+            viewModelScope.launch {
+                AppContainer.taskRepository.observeServiceOrdersFor(u)
+                    .catch { e -> _state.update { it.copy(incoming = emptyList(), error = "Gagal memuat pesanan masuk: ${e.message}") } }
+                    .collect { list -> _state.update { it.copy(incoming = list) } }
+            }
+        }
+    }
+}
