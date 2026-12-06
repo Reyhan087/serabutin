@@ -35,16 +35,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aibot.serabutin.core.designsystem.Base64Image
 import com.aibot.serabutin.core.util.formatDateTime
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Payments
@@ -60,7 +57,6 @@ import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -72,11 +68,9 @@ import com.aibot.serabutin.core.designsystem.ListRow
 import com.aibot.serabutin.core.designsystem.PageHeader
 import com.aibot.serabutin.core.designsystem.ScreenPadding
 import com.aibot.serabutin.core.designsystem.UseBackdrop
-import com.aibot.serabutin.core.designsystem.pressClickable
-import com.aibot.serabutin.core.util.formatRupiah
 
 /** Menu bawah konsol admin. */
-private enum class AdminTab(val label: String, val icon: ImageVector, val iconSelected: ImageVector) {
+internal enum class AdminTab(val label: String, val icon: ImageVector, val iconSelected: ImageVector) {
     SUMMARY("Ringkasan", Icons.Outlined.SpaceDashboard, Icons.Filled.SpaceDashboard),
     VERIFICATION("Verifikasi", Icons.Outlined.VerifiedUser, Icons.Filled.VerifiedUser),
     DISPUTES("Sengketa", Icons.Outlined.Gavel, Icons.Filled.Gavel),
@@ -91,8 +85,9 @@ private enum class AdminTab(val label: String, val icon: ImageVector, val iconSe
  */
 @Composable
 fun AdminScreen(onSignedOut: () -> Unit) {
-    UseBackdrop(BackdropStyle.None)
     var tab by rememberSaveable { mutableStateOf(AdminTab.SUMMARY) }
+    // Ringkasan bergaya Beranda (status bar biru); tab lain berlatar polos.
+    UseBackdrop(if (tab == AdminTab.SUMMARY) BackdropStyle.HomeBrand else BackdropStyle.None)
     // Tombol kembali di tab lain kembali ke Ringkasan; di Ringkasan menutup aplikasi.
     BackHandler(enabled = tab != AdminTab.SUMMARY) { tab = AdminTab.SUMMARY }
 
@@ -101,7 +96,7 @@ fun AdminScreen(onSignedOut: () -> Unit) {
         bottomBar = { AdminBottomBar(tab, onSelect = { tab = it }) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            PageHeader(if (tab == AdminTab.SUMMARY) "Konsol Admin" else tab.label)
+            if (tab != AdminTab.SUMMARY) PageHeader(tab.label)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (tab) {
                     AdminTab.SUMMARY -> SummarySection(onOpen = { tab = it })
@@ -145,62 +140,6 @@ private fun AdminBottomBar(current: AdminTab, onSelect: (AdminTab) -> Unit) {
                     Text(t.label, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
                 }
             }
-        }
-    }
-}
-
-/** Ringkasan: jumlah yang menunggu di tiap antrian; ketuk untuk membuka antriannya. */
-@Composable
-private fun SummarySection(
-    onOpen: (AdminTab) -> Unit,
-    verification: AdminViewModel = viewModel(),
-    disputes: AdminDisputesViewModel = viewModel(),
-    withdrawals: AdminWithdrawalsViewModel = viewModel(),
-) {
-    val v by verification.state.collectAsState()
-    val d by disputes.state.collectAsState()
-    val w by withdrawals.state.collectAsState()
-    val pendingW = w.pending
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            "Yang perlu ditangani hari ini.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        SummaryCard(AdminTab.VERIFICATION, v.pending?.size, "pengajuan verifikasi menunggu", onOpen)
-        SummaryCard(AdminTab.DISPUTES, d.open?.size, "sengketa belum diputus", onOpen)
-        SummaryCard(
-            AdminTab.WITHDRAWALS, pendingW?.size,
-            if (pendingW.isNullOrEmpty()) "penarikan menunggu"
-            else "penarikan menunggu · total ${formatRupiah(pendingW.sumOf { it.amount })}",
-            onOpen,
-        )
-    }
-}
-
-@Composable
-private fun SummaryCard(tab: AdminTab, count: Int?, caption: String, onOpen: (AdminTab) -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth().pressClickable { onOpen(tab) },
-    ) {
-        Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            IconWell(tab.icon, size = 36.dp)
-            Column(Modifier.weight(1f)) {
-                Text(tab.label, style = MaterialTheme.typography.titleSmall)
-                Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(count?.toString() ?: "…", style = MaterialTheme.typography.headlineMedium)
-            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
         }
     }
 }
