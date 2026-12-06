@@ -105,6 +105,15 @@ import com.aibot.serabutin.feature.notifications.NotificationBell
 import com.aibot.serabutin.feature.profile.Avatar
 import com.aibot.serabutin.ui.theme.Amber40
 import java.util.Calendar
+import android.app.Activity
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import com.aibot.serabutin.ui.theme.Background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.PersonOutline
@@ -142,7 +151,15 @@ fun TaskFeedScreen(
     val listState = rememberLazyListState()
     var openGuide by remember { mutableStateOf<Guide?>(null) }
 
-    UseBackdrop(BackdropStyle.Home)
+    UseBackdrop(BackdropStyle.HomeBrand)
+    // Status bar biru: ikon jam/baterai jadi putih selama Beranda tampil.
+    val view = LocalView.current
+    DisposableEffect(Unit) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.isAppearanceLightStatusBars = false
+        onDispose { controller?.isAppearanceLightStatusBars = true }
+    }
 
     // Kolom cari dianggap "menempel" begitu sapaan (item 0) sudah tergulir keluar.
     val searchPinned by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
@@ -152,13 +169,16 @@ fun TaskFeedScreen(
         state = listState,
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
-        // ---------- sapaan ----------
+        // ---------- header biru: sapaan, notifikasi, profil, saldo ----------
         item {
-            TopBar(
+            HomeHeader(
                 name = state.me?.displayName.orEmpty(),
                 photoUrl = state.me?.photoUrl,
+                available = state.wallet?.available,
+                held = state.wallet?.held ?: 0L,
                 onOpenProfile = onOpenProfile,
                 onOpenNotifications = onOpenNotifications,
+                onOpenWallet = onOpenWallet,
             )
         }
 
@@ -166,7 +186,7 @@ fun TaskFeedScreen(
         // stickyHeader: sapaan di atasnya ikut tergulir hilang, kolom cari menempel di atas daftar.
         // Saat menempel, latarnya jadi solid biru lembut (sama dengan status bar) + bayangan tipis.
         stickyHeader(key = "search") {
-            val bg by animateColorAsState(if (searchPinned) Sky50 else Color.Transparent, label = "searchBg")
+            val bg by animateColorAsState(if (searchPinned) Background else Color.Transparent, label = "searchBg")
             val elevation by animateDpAsState(if (searchPinned) 3.dp else 0.dp, label = "searchElevation")
             Box(
                 Modifier
@@ -180,38 +200,26 @@ fun TaskFeedScreen(
         }
 
         if (!state.isFiltering) {
-            // ---------- saldo ----------
-            item {
-                BalanceStrip(
-                    available = state.wallet?.available,
-                    held = state.wallet?.held ?: 0L,
-                    onOpenWallet = onOpenWallet,
-                    modifier = side.padding(top = 4.dp),
-                )
-            }
             // ---------- carousel promosi ----------
             item {
                 PromoCarousel(
                     onPostTask = onPostTask,
                     onFindTasks = { onOpenBrowse(0) },
                     onLearnMore = { openGuide = GUIDES.first { it.title == "Bayaran aman" } },
-                    modifier = Modifier.padding(top = 16.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
         }
 
-        // ---------- kategori ----------
+        // ---------- kategori: satu baris, digeser atau pakai tombol panah ----------
         item {
-            SectionHeader(
-                "Kategori",
-                side.padding(top = 24.dp),
-                action = "Lihat semua",
-                onAction = onSeeAllCategories,
-                accent = true,
+            CategoryRow(
+                categories = viewModel.config.categories,
+                onPick = onOpenCategory,
+                onSeeAll = onSeeAllCategories,
+                modifier = Modifier.padding(top = 24.dp),
             )
         }
-        // Kategori = pintu masuk ke tab Cari (kategori langsung jadi filter). Dua halaman, digeser, dengan titik.
-        item { CategoryPager(viewModel.config.categories, onOpenCategory, Modifier.padding(top = 4.dp)) }
 
         // ---------- peluang buat kamu ----------
         if (!state.isFiltering) {
@@ -348,63 +356,87 @@ private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_
     else -> "Selamat malam"
 }
 
+/**
+ * Header biru Beranda: sapaan + nama di kiri, tombol notifikasi dan profil (kotak putih membulat) di kanan,
+ * lalu kartu saldo tembus pandang. Bagian bawahnya melengkung putih seperti lembaran yang naik ke atas.
+ */
 @Composable
-private fun TopBar(name: String, photoUrl: String?, onOpenProfile: () -> Unit, onOpenNotifications: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = ScreenPadding, end = ScreenPadding - 4.dp, top = 12.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(greeting(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun HomeHeader(
+    name: String,
+    photoUrl: String?,
+    available: Long?,
+    held: Long,
+    onOpenProfile: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenWallet: () -> Unit,
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    Box(Modifier.fillMaxWidth().background(primary)) {
+        Column(Modifier.fillMaxWidth().padding(start = ScreenPadding, end = ScreenPadding, top = 8.dp, bottom = 44.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(greeting(), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f))
+                    Text(
+                        name.ifBlank { "Halo" },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                HeaderSquare { NotificationBell(onClick = onOpenNotifications, tint = primary) }
+                Spacer(Modifier.width(10.dp))
+                // Tombol Profil: foto/inisial pengguna
+                HeaderSquare(onClick = onOpenProfile, label = "Buka profil") { Avatar(name = name, photoUrl = photoUrl, size = 34) }
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.14f))
+                    .clickable(onClick = onOpenWallet)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Saldo tersedia", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+                    Text(available?.let(::formatRupiah) ?: "—", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    if (held > 0) {
+                        Text("Ditahan ${formatRupiah(held)}", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+                    }
+                }
+                Row(
+                    Modifier.clip(CircleShape).background(Color.White).padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Isi saldo", style = MaterialTheme.typography.labelMedium, color = primary)
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = primary, modifier = Modifier.size(18.dp))
+                }
+            }
         }
-        NotificationBell(onClick = onOpenNotifications)
-        Spacer(Modifier.width(4.dp))
-        // Tombol Profil: foto/inisial pengguna di kanan atas (cincin putih agar terpisah dari latar biru)
+        // Lengkung lembaran di bawah header (warna latar halaman)
         Box(
             Modifier
-                .size(40.dp)
-                .shadow(2.dp, CircleShape, ambientColor = Sky200, spotColor = Sky200)
-                .background(Color.White, CircleShape)
-                .clip(CircleShape)
-                .clickable(onClick = onOpenProfile, onClickLabel = "Buka profil")
-                .padding(2.dp),
-        ) { Avatar(name = name, photoUrl = photoUrl, size = 36) }
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(24.dp)
+                .background(Background, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
+        )
     }
 }
 
-/** Kolom cari 44dp berisi abu lembut; ikon filter ada di dalam kolom, bukan tombol terpisah. */
-/** Saldo menyatu dengan layout: satu baris, tanpa kartu besar. */
+/** Kotak putih membulat 44dp untuk tombol di header biru. */
 @Composable
-private fun BalanceStrip(available: Long?, held: Long, onOpenWallet: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onOpenWallet)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text("Saldo tersedia", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(available?.let(::formatRupiah) ?: "—", style = MaterialTheme.typography.titleLarge)
-        }
-        if (held > 0) {
-            Column(Modifier.padding(end = 12.dp), horizontalAlignment = Alignment.End) {
-                Text("Ditahan", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(formatRupiah(held), style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Isi saldo", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
+private fun HeaderSquare(onClick: (() -> Unit)? = null, label: String? = null, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.White)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick, onClickLabel = label) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 // ================================================================ kartu horizontal
@@ -554,70 +586,89 @@ private fun CardMeta(icon: ImageVector, text: String) {
 // ================================================================ kategori
 
 /**
- * Kategori dalam halaman yang bisa digeser: tiap halaman 2 baris x 4 kolom.
- * Halaman berikutnya sedikit mengintip di kanan dan ada titik di bawah, supaya pengguna tahu bisa digeser.
+ * Kategori satu baris: judul + tombol panah kiri/kanan (kanan terisi biru), lalu kartu putih kecil
+ * berisi ikon dan nama. Kartu terakhir "Semua" membuka tab Cari di kategori Semua.
  */
 @Composable
-private fun CategoryPager(categories: List<String>, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
-    val pages = categories.chunked(CATEGORIES_PER_PAGE)
-    val pager = rememberPagerState(pageCount = { pages.size })
+private fun CategoryRow(categories: List<String>, onPick: (String) -> Unit, onSeeAll: () -> Unit, modifier: Modifier = Modifier) {
+    val rowState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val step = with(LocalDensity.current) { 280.dp.toPx() }
     Column(modifier.fillMaxWidth()) {
-        HorizontalPager(
-            state = pager,
-            contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding + 28.dp),
-            pageSpacing = 12.dp,
-            verticalAlignment = Alignment.Top,
-            modifier = Modifier.fillMaxWidth(),
-        ) { page ->
-            CategoryGrid(pages[page], onPick)
-        }
-        if (pages.size > 1) {
-            Spacer(Modifier.height(8.dp))
-            PagerDots(count = pages.size, current = pager.currentPage, modifier = Modifier.align(Alignment.CenterHorizontally))
-        }
-    }
-}
-
-private const val CATEGORIES_PER_PAGE = 8
-
-/** Grid 4 kolom: wadah ikon seragam + label satu baris. Selalu 2 baris supaya tinggi halaman sama. */
-@Composable
-private fun CategoryGrid(categories: List<String>, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val rows = categories.chunked(4)
-        rows.forEach { row ->
-            Row(Modifier.fillMaxWidth()) {
-                row.forEach { c ->
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable { onPick(c) }
-                            .padding(vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        IconWell(categoryStyle(c).icon, size = 52.dp, selected = false, soft = true, radius = 20.dp)
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            categoryShortName(c),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 2.dp),
-                        )
-                    }
-                }
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = ScreenPadding), verticalAlignment = Alignment.CenterVertically) {
+            Text("Kategori", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            ArrowButton(Icons.AutoMirrored.Outlined.ArrowBack, "Geser kategori ke kiri", filled = false, enabled = rowState.canScrollBackward) {
+                scope.launch { rowState.animateScrollBy(-step) }
+            }
+            Spacer(Modifier.width(8.dp))
+            ArrowButton(Icons.AutoMirrored.Outlined.ArrowForward, "Geser kategori ke kanan", filled = true, enabled = rowState.canScrollForward) {
+                scope.launch { rowState.animateScrollBy(step) }
             }
         }
-        // Halaman terakhir yang hanya 1 baris tetap setinggi 2 baris.
-        if (rows.size == 1) Spacer(Modifier.height(CATEGORY_ROW_HEIGHT))
+        LazyRow(
+            state = rowState,
+            contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(categories, key = { it }) { c ->
+                CategoryTileCard(categoryShortName(c), categoryStyle(c).icon, categoryStyle(c).tint) { onPick(c) }
+            }
+            item(key = "__all") {
+                CategoryTileCard("Semua", Icons.Outlined.GridView, MaterialTheme.colorScheme.primary, onClick = onSeeAll)
+            }
+        }
     }
 }
 
-private val CATEGORY_ROW_HEIGHT = 92.dp
+@Composable
+private fun ArrowButton(icon: ImageVector, label: String, filled: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val primary = MaterialTheme.colorScheme.primary
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = if (filled) primary.copy(alpha = if (enabled) 1f else 0.35f) else Color.White,
+        border = if (filled) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.size(34.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = if (filled) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.35f),
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+/** Kartu kategori putih 84x92: ikon berwarna kategori di atas, nama di bawah. */
+@Composable
+private fun CategoryTileCard(label: String, icon: ImageVector, tint: Color, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        Modifier
+            .size(width = 84.dp, height = 92.dp)
+            .clip(shape)
+            .background(Color.White)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(Modifier.size(40.dp).background(tint.copy(alpha = 0.12f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+    }
+}
 
 // ================================================================ penggarap teraktif
 

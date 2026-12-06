@@ -61,12 +61,20 @@ class NotificationsViewModel : ViewModel() {
 
 /** Ikon lonceng dengan jumlah notifikasi belum dibaca. */
 @Composable
-fun NotificationBell(onClick: () -> Unit, viewModel: NotificationsViewModel = viewModel()) {
+fun NotificationBell(
+    onClick: () -> Unit,
+    tint: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
+    viewModel: NotificationsViewModel = viewModel(),
+) {
     val items by viewModel.items.collectAsState()
     val unread = items.orEmpty().count { !it.read }
     IconButton(onClick = onClick) {
         BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 9) "9+" else "$unread") } }) {
-            Icon(Icons.Outlined.Notifications, contentDescription = "Notifikasi", tint = MaterialTheme.colorScheme.onSurface)
+            Icon(
+                Icons.Outlined.Notifications,
+                contentDescription = "Notifikasi",
+                tint = if (tint == androidx.compose.ui.graphics.Color.Unspecified) MaterialTheme.colorScheme.onSurface else tint,
+            )
         }
     }
 }
