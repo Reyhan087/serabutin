@@ -1,5 +1,7 @@
 package com.aibot.serabutin.feature.wallet
 
+import androidx.compose.foundation.layout.Box
+import com.aibot.serabutin.ui.theme.StatusProblem
 import androidx.compose.foundation.border
 import com.aibot.serabutin.core.designsystem.BackdropStyle
 import com.aibot.serabutin.core.designsystem.UseBackdrop
@@ -165,19 +167,34 @@ private fun TransactionRow(tx: Transaction) {
         subtitle = DATE_FORMAT.format(Date(tx.createdAt)),
         amount = (if (positive) "+" else "−") + formatRupiah(tx.amount),
         amountColor = if (positive) StatusDone else MaterialTheme.colorScheme.onSurface,
+        // Panah masuk hijau, panah keluar merah (nominal keluar tetap gelap supaya tidak terlalu mencolok).
+        accent = if (positive) StatusDone else StatusProblem,
     )
 }
 
 /** Baris riwayat: ikon arah dana, judul, tanggal, nominal rata kanan; pemisah garis tipis. */
 @Composable
-private fun LedgerRow(icon: ImageVector, title: String, subtitle: String, amount: String, amountColor: Color) {
+private fun LedgerRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    amount: String,
+    amountColor: Color,
+    accent: Color? = null,   // diisi = ikon berwarna di wadah berwarna lembut
+) {
     Column {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            IconWell(icon, size = 36.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (accent != null) {
+                Box(Modifier.size(36.dp).background(accent.copy(alpha = 0.12f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                }
+            } else {
+                IconWell(icon, size = 36.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
