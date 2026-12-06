@@ -348,6 +348,15 @@ data class ServiceDetailState(
     val owner: User? = null,
     val isLoading: Boolean = true,
     val isMine: Boolean = false,
+    // ---------- laporan ----------
+    val showReport: Boolean = false,
+    val reportReason: String? = null,
+    val reportDetail: String = "",
+    val isReporting: Boolean = false,
+    val reportError: String? = null,
+    val hasReported: Boolean = false,
+    /** Pesan singkat setelah laporan terkirim (ditampilkan sekali). */
+    val reportMessage: String? = null,
 )
 
 class ServiceDetailViewModel(savedState: SavedStateHandle) : ViewModel() {
@@ -365,6 +374,44 @@ class ServiceDetailViewModel(savedState: SavedStateHandle) : ViewModel() {
                     _state.update { it.copy(owner = owner) }
                 }
             }
+        }
+        if (uid != null) {
+            viewModelScope.launch {
+                val done = AppContainer.reportRepository.hasReported(serviceId, uid)
+                _state.update { it.copy(hasReported = done) }
+            }
+        }
+    }
+
+    fun openReport() = _state.update {
+        if (it.hasReported) it.copy(reportMessage = "Kamu sudah melaporkan jasa ini. Admin sedang meninjaunya.")
+        else it.copy(showReport = true, reportReason = null, reportDetail = "", reportError = null)
+    }
+    fun closeReport() = _state.update { if (it.isReporting) it else it.copy(showReport = false) }
+    fun onReportReason(r: String) = _state.update { it.copy(reportReason = r, reportError = null) }
+    fun onReportDetail(v: String) = _state.update { it.copy(reportDetail = v.take(500)) }
+    fun reportMessageShown() = _state.update { it.copy(reportMessage = null) }
+
+    fun sendReport() {
+        val st = _state.value
+        val service = st.service ?: return
+        val me = uid ?: return
+        val reason = st.reportReason ?: run { _state.update { it.copy(reportError = "Pilih alasan dulu") }; return }
+        _state.update { it.copy(isReporting = true, reportError = null) }
+        viewModelScope.launch {
+            runCatching {
+                val name = AppContainer.userRepository.getUser(me)?.displayName.orEmpty()
+                AppContainer.reportRepository.report(service, me, name, reason, st.reportDetail.trim())
+            }
+                .onSuccess {
+                    _state.update {
+                        it.copy(
+                            isReporting = false, showReport = false, hasReported = true,
+                            reportMessage = "Laporan terkirim. Terima kasih, admin akan meninjaunya.",
+                        )
+                    }
+                }
+                .onFailure { e -> _state.update { it.copy(isReporting = false, reportError = "Gagal mengirim: ${e.message}") } }
         }
     }
 }

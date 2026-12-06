@@ -43,12 +43,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.SpaceDashboard
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Person
@@ -75,12 +77,14 @@ internal enum class AdminTab(val label: String, val icon: ImageVector, val iconS
     VERIFICATION("Verifikasi", Icons.Outlined.VerifiedUser, Icons.Filled.VerifiedUser),
     DISPUTES("Sengketa", Icons.Outlined.Gavel, Icons.Filled.Gavel),
     WITHDRAWALS("Penarikan", Icons.Outlined.Payments, Icons.Filled.Payments),
+    REPORTS("Laporan", Icons.Outlined.Flag, Icons.Filled.Flag),
+    /** Dibuka dari tombol akun di header Ringkasan (tidak ada di menu bawah). */
     ACCOUNT("Akun", Icons.Outlined.Person, Icons.Filled.Person),
 }
 
 /**
  * S-21 Konsol Admin. Akun admin langsung masuk ke sini setelah login dan tidak memakai app pengguna
- * (Beranda, Cari, Buat, Aktivitas, Dompet). Menu bawah sendiri: Ringkasan, tiga antrian, dan Akun.
+ * (Beranda, Cari, Buat, Aktivitas, Dompet). Menu bawah sendiri: Ringkasan dan empat antrian; Akun dari header Ringkasan.
  * ViewModel tiap antrian terikat ke layar ini, jadi Ringkasan dan tab antrian memakai data yang sama.
  */
 @Composable
@@ -103,6 +107,7 @@ fun AdminScreen(onSignedOut: () -> Unit) {
                     AdminTab.VERIFICATION -> Padded { VerificationSection() }
                     AdminTab.DISPUTES -> Padded { DisputesSection() }
                     AdminTab.WITHDRAWALS -> Padded { WithdrawalsSection() }
+                    AdminTab.REPORTS -> Padded { ReportsSection() }
                     AdminTab.ACCOUNT -> AccountSection(onSignedOut)
                 }
             }
@@ -120,7 +125,7 @@ private fun AdminBottomBar(current: AdminTab, onSelect: (AdminTab) -> Unit) {
     Column(Modifier.fillMaxWidth().background(Color.White)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
         Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-            AdminTab.entries.forEach { t ->
+            AdminTab.entries.filter { it != AdminTab.ACCOUNT }.forEach { t ->
                 val selected = t == current
                 val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 Column(

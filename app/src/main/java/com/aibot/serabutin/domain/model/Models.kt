@@ -176,3 +176,20 @@ data class ServicePackage(
     val includes: List<String> = emptyList(),
     val active: Boolean = true,
 )
+
+enum class ReportStatus { OPEN, REMOVED, DISMISSED }
+
+/** Laporan pengguna atas satu jasa: serviceReports/{serviceId}_{reporterId}. Ditinjau Admin. */
+data class ServiceReport(
+    val id: String,
+    val serviceId: String,
+    val serviceTitle: String,
+    val ownerId: String,
+    val ownerName: String,
+    val reporterId: String,
+    val reporterName: String,
+    val reason: String,
+    val detail: String,
+    val status: ReportStatus,
+    val createdAt: Long,
+)

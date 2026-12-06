@@ -314,6 +314,24 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.ownerId == uid() || isAdmin());
     }
 
+    // Laporan jasa: id = {serviceId}_{uid pelapor}, satu laporan per pengguna per jasa.
+    // Pelapor hanya membuat (tidak bisa mengubah); Admin melihat antrian lalu menolak atau menghapus jasanya.
+    match /serviceReports/{reportId} {
+      // resource == null: pelapor boleh mengecek apakah laporannya sudah ada
+      allow get: if signedIn() && (isAdmin() || resource == null || resource.data.reporterId == uid());
+      allow list: if isAdmin();
+      allow create: if signedIn()
+        && reportId == request.resource.data.serviceId + '_' + uid()
+        && request.resource.data.reporterId == uid()
+        && request.resource.data.status == 'OPEN'
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 3 && request.resource.data.reason.size() <= 80
+        && request.resource.data.detail is string && request.resource.data.detail.size() <= 500
+        && exists(/databases/$(db)/documents/services/$(request.resource.data.serviceId))
+        && get(/databases/$(db)/documents/services/$(request.resource.data.serviceId)).data.ownerId != uid();
+      allow update: if isAdmin();
+    }
+
     // Penarikan saldo: id = id transaksi WITHDRAW-nya. Diproses Admin.
     match /withdrawals/{wid} {
       allow read: if signedIn() && (resource.data.uid == uid() || isAdmin());

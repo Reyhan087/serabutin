@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -81,6 +82,7 @@ private val TIPS = listOf(
     AdminTip(Icons.Outlined.Badge, "Cek verifikasi", "Nama di KTP harus sama dengan nama akun, dan wajah selfie cocok dengan foto KTP."),
     AdminTip(Icons.AutoMirrored.Outlined.FactCheck, "Putus sengketa", "Lihat bukti kerja dan log Mode Aman dulu, lalu tulis alasan keputusan yang jelas."),
     AdminTip(Icons.AutoMirrored.Outlined.ReceiptLong, "Proses penarikan", "Transfer manual di luar aplikasi dulu, baru tandai selesai. Tolak kalau data rekening salah."),
+    AdminTip(Icons.Outlined.Flag, "Tinjau laporan jasa", "Hapus jasa hanya kalau laporan terbukti, misalnya penipuan atau mengajak transaksi di luar aplikasi."),
 )
 
 private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
@@ -93,7 +95,7 @@ private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_
 private fun Long.toDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
 
 /**
- * Ringkasan konsol admin, bergaya Beranda: header biru dengan total yang menunggu, tiga antrian,
+ * Ringkasan konsol admin, bergaya Beranda: header biru dengan total yang menunggu, empat antrian,
  * kalender minggu ini (titik = ada yang masuk), pengingat yang bisa digeser, dan daftar masuk terbaru.
  * Hanya membaca data antrian yang sudah ada; tidak ada data baru.
  */
@@ -103,11 +105,13 @@ internal fun SummarySection(
     verification: AdminViewModel = viewModel(),
     disputes: AdminDisputesViewModel = viewModel(),
     withdrawals: AdminWithdrawalsViewModel = viewModel(),
+    reports: AdminReportsViewModel = viewModel(),
     account: AdminAccountViewModel = viewModel(),
 ) {
     val v by verification.state.collectAsState()
     val d by disputes.state.collectAsState()
     val w by withdrawals.state.collectAsState()
+    val r by reports.state.collectAsState()
     val name by account.name.collectAsState()
 
     // Status bar biru seperti Beranda: ikon jam/baterai jadi putih selama Ringkasan tampil.
@@ -118,16 +122,17 @@ internal fun SummarySection(
         onDispose { controller?.isAppearanceLightStatusBars = true }
     }
 
-    val counts = listOf(v.pending?.size, d.open?.size, w.pending?.size)
+    val counts = listOf(v.pending?.size, d.open?.size, w.pending?.size, r.open?.size)
     val total = if (counts.any { it == null }) null else counts.sumOf { it ?: 0 }
-    val incoming = remember(v.pending, d.open, w.pending) {
+    val incoming = remember(v.pending, d.open, w.pending, r.open) {
         buildList {
             v.pending.orEmpty().forEach { add(IncomingItem(AdminTab.VERIFICATION, it.displayName.ifBlank { "Pengguna" }, "Verifikasi · ${it.city}", it.submittedAt)) }
             d.open.orEmpty().forEach { add(IncomingItem(AdminTab.DISPUTES, it.taskTitle.ifBlank { "Sengketa" }, "Sengketa · oleh ${it.openedByName}", it.createdAt)) }
             w.pending.orEmpty().forEach { add(IncomingItem(AdminTab.WITHDRAWALS, it.name, "Penarikan · ${formatRupiah(it.amount)} ke ${it.method}", it.createdAt)) }
+            r.open.orEmpty().forEach { add(IncomingItem(AdminTab.REPORTS, it.serviceTitle, "Laporan · ${it.reason}", it.createdAt)) }
         }.sortedByDescending { it.at }
     }
-    val firstQueue = listOf(AdminTab.VERIFICATION, AdminTab.DISPUTES, AdminTab.WITHDRAWALS)
+    val firstQueue = listOf(AdminTab.VERIFICATION, AdminTab.DISPUTES, AdminTab.WITHDRAWALS, AdminTab.REPORTS)
         .zip(counts).firstOrNull { (it.second ?: 0) > 0 }?.first ?: AdminTab.VERIFICATION
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -140,13 +145,16 @@ internal fun SummarySection(
             )
         }
         item {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = ScreenPadding),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                QueueTile(AdminTab.VERIFICATION, counts[0], onOpen)
-                QueueTile(AdminTab.DISPUTES, counts[1], onOpen)
-                QueueTile(AdminTab.WITHDRAWALS, counts[2], onOpen)
+            // Empat antrian dalam kisi 2 x 2.
+            Column(Modifier.fillMaxWidth().padding(horizontal = ScreenPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    QueueTile(AdminTab.VERIFICATION, counts[0], onOpen)
+                    QueueTile(AdminTab.DISPUTES, counts[1], onOpen)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    QueueTile(AdminTab.WITHDRAWALS, counts[2], onOpen)
+                    QueueTile(AdminTab.REPORTS, counts[3], onOpen)
+                }
             }
         }
         item {
