@@ -67,7 +67,7 @@ fun LoginScreen(
 
     Box(Modifier.fillMaxSize().background(Color.White)) {
         // ---------- gelombang (latar) ----------
-        AuthWaves(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(250.dp))
+        AuthWaves(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(300.dp))
 
         // ---------- isi ----------
         Column(
@@ -77,7 +77,7 @@ fun LoginScreen(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 32.dp)
-                .padding(bottom = 200.dp),
+                .padding(bottom = 260.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(48.dp))
@@ -146,9 +146,9 @@ fun LoginScreen(
 
         // ---------- kaki halaman (digambar paling atas supaya tautan Daftar/Masuk bisa diketuk) ----------
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 32.dp, vertical = 20.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(start = 32.dp, end = 32.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 buildAnnotatedString {
