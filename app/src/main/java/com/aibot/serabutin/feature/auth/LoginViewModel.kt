@@ -32,9 +32,25 @@ class LoginViewModel : ViewModel() {
 
     val showDemoButtons: Boolean = BuildConfig.DEBUG
 
-    fun onEmailChange(v: String) = _uiState.update { it.copy(email = v, error = null) }
+    fun onEmailChange(v: String) = _uiState.update { it.copy(email = v, error = null, info = null) }
     fun onPasswordChange(v: String) = _uiState.update { it.copy(password = v, error = null) }
-    fun toggleMode() = _uiState.update { it.copy(isRegisterMode = !it.isRegisterMode, error = null) }
+    fun toggleMode() = _uiState.update { it.copy(isRegisterMode = !it.isRegisterMode, error = null, info = null) }
+    fun toggleShowPassword() = _uiState.update { it.copy(showPassword = !it.showPassword) }
+
+    /** "Lupa?": kirim email atur ulang password ke email yang sudah diketik. */
+    fun forgotPassword() {
+        val email = _uiState.value.email.trim()
+        if (!email.contains("@")) {
+            _uiState.update { it.copy(error = "Ketik email akunmu dulu, lalu ketuk Lupa password.", info = null) }
+            return
+        }
+        _uiState.update { it.copy(isLoading = true, error = null, info = null) }
+        viewModelScope.launch {
+            auth.sendPasswordReset(email)
+                .onSuccess { _uiState.update { it.copy(isLoading = false, info = "Tautan atur ulang password dikirim ke $email.") } }
+                .onFailure { e -> _uiState.update { it.copy(isLoading = false, error = e.message) } }
+        }
+    }
 
     fun submit() {
         val s = _uiState.value

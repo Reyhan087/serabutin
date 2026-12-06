@@ -21,6 +21,9 @@ class CompleteProfileViewModel : ViewModel() {
     fun update(transform: (CompleteProfileUiState) -> CompleteProfileUiState) =
         _uiState.update { transform(it).copy(error = null) }
 
+    /** Kembali ke layar Masuk (mis. salah email saat daftar). */
+    fun signOut() = auth.signOut()
+
     fun save() {
         val s = _uiState.value
         val error = when {

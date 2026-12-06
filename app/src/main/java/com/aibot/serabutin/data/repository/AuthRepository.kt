@@ -24,6 +24,12 @@ class AuthRepository(private val auth: FirebaseAuth) {
 
     fun signOut() = auth.signOut()
 
+    /** Kirim email atur ulang password (tautan dari Firebase). */
+    suspend fun sendPasswordReset(email: String): Result<Unit> = runCatching {
+        auth.sendPasswordResetEmail(email.trim()).await()
+        Unit
+    }.mapError()
+
     /** Ubah pesan error Firebase jadi bahasa Indonesia yang ramah. */
     private fun <T> Result<T>.mapError(): Result<T> = recoverCatching { e ->
         throw Exception(

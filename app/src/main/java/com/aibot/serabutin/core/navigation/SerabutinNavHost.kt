@@ -115,9 +115,10 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
             })
         }
         composable(Routes.COMPLETE_PROFILE) {
-            CompleteProfileScreen(onSaved = {
-                nav.navigate(Routes.MAIN) { popUpTo(Routes.COMPLETE_PROFILE) { inclusive = true } }
-            })
+            CompleteProfileScreen(
+                onSaved = { nav.navigate(Routes.MAIN) { popUpTo(Routes.COMPLETE_PROFILE) { inclusive = true } } },
+                onSignedOut = { nav.navigate(Routes.LOGIN) { popUpTo(Routes.COMPLETE_PROFILE) { inclusive = true } } },
+            )
         }
         composable(Routes.MAIN) { entry ->
             // Tab yang diminta dibuka setelah kembali dari layar lain (mis. Tugas Saya setelah terbit)
