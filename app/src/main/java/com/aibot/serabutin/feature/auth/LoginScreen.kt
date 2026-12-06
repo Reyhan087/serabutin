@@ -67,7 +67,7 @@ fun LoginScreen(
 
     Box(Modifier.fillMaxSize().background(Color.White)) {
         // ---------- gelombang (latar) ----------
-        AuthWaves(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(300.dp))
+        AuthWaves(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(250.dp))
 
         // ---------- isi ----------
         Column(
@@ -77,7 +77,7 @@ fun LoginScreen(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 32.dp)
-                .padding(bottom = 260.dp),
+                .padding(bottom = 200.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(48.dp))
@@ -146,17 +146,18 @@ fun LoginScreen(
 
         // ---------- kaki halaman (digambar paling atas supaya tautan Daftar/Masuk bisa diketuk) ----------
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(start = 32.dp, end = 32.dp, bottom = 16.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(start = 32.dp, end = 32.dp, bottom = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
                 buildAnnotatedString {
                     append(if (register) "Dengan mendaftar, kamu setuju dengan\n" else "Dengan masuk, kamu setuju dengan\n")
                     withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("Kebijakan Privasi & Syarat Layanan") }
                 },
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.9f),
+                // Kecil supaya muat di area biru tua tanpa menempel ke garis gelombang.
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.85f),
                 textAlign = TextAlign.Center,
             )
             Text(

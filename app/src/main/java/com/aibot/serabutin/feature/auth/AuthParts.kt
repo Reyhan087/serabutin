@@ -39,10 +39,9 @@ fun AuthWaves(modifier: Modifier = Modifier) {
             lineTo(0f, h)
             close()
         }
-        // Lapis biru utama dimulai cukup tinggi supaya teks di dalamnya tidak menempel ke garis gelombang.
-        drawPath(wave(0.20f, 0.00f, 0.32f, 0.00f), Sky100)
-        drawPath(wave(0.32f, 0.10f, 0.44f, 0.12f), Blue60.copy(alpha = 0.55f))
-        drawPath(wave(0.42f, 0.20f, 0.52f, 0.24f), Blue40)
+        drawPath(wave(0.30f, 0.02f, 0.42f, 0.02f), Sky100)
+        drawPath(wave(0.44f, 0.16f, 0.56f, 0.18f), Blue60.copy(alpha = 0.55f))
+        drawPath(wave(0.56f, 0.30f, 0.66f, 0.34f), Blue40)
     }
 }
 
