@@ -1,5 +1,10 @@
 package com.aibot.serabutin.core.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -96,7 +101,16 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
         runCatching { nav.getBackStackEntry(Routes.MAIN).savedStateHandle[KEY_OPEN_TAB] = tab }
         nav.popBackStack(Routes.MAIN, inclusive = false)
     }
-    NavHost(nav, startDestination = Routes.SPLASH, modifier = modifier) {
+    // Transisi singkat dan halus (DESIGN.md): layar baru masuk sedikit dari kanan sambil memudar.
+    NavHost(
+        nav,
+        startDestination = Routes.SPLASH,
+        modifier = modifier,
+        enterTransition = { fadeIn(tween(200)) + slideInHorizontally(tween(220)) { it / 12 } },
+        exitTransition = { fadeOut(tween(150)) },
+        popEnterTransition = { fadeIn(tween(200)) },
+        popExitTransition = { fadeOut(tween(150)) + slideOutHorizontally(tween(200)) { it / 12 } },
+    ) {
         composable(Routes.SPLASH) {
             SplashScreen(onDecided = { dest ->
                 val route = when (dest) {
@@ -335,7 +349,16 @@ private fun MainScreen(
         }
     }
     Scaffold(bottomBar = { BottomBar(tabNav) }, containerColor = Color.Transparent) { padding ->
-        NavHost(tabNav, startDestination = Routes.HOME, modifier = Modifier.padding(padding)) {
+        // Pindah tab: hanya memudar cepat, tanpa geser.
+        NavHost(
+            tabNav,
+            startDestination = Routes.HOME,
+            modifier = Modifier.padding(padding),
+            enterTransition = { fadeIn(tween(160)) },
+            exitTransition = { fadeOut(tween(120)) },
+            popEnterTransition = { fadeIn(tween(160)) },
+            popExitTransition = { fadeOut(tween(120)) },
+        ) {
             composable(Routes.HOME) {
                 TaskFeedScreen(
                     onOpenTask = onOpenTask,
@@ -400,13 +423,13 @@ private fun BottomBar(nav: NavHostController) {
     val current = backStack?.destination?.route
     Column(Modifier.fillMaxWidth().background(Color.White)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
-        Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
             TABS.forEachIndexed { index, tab ->
                 if (index == 2) PostFab(selected = current == Routes.CREATE) { nav.navigateToTab(Routes.CREATE) }
                 val selected = current == tab.route
                 val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 NavItem(label = tab.label, onClick = { nav.navigateToTab(tab.route) }, color = color) {
-                    Icon(if (selected) tab.iconSelected else tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+                    Icon(if (selected) tab.iconSelected else tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
                 }
             }
         }
@@ -423,19 +446,19 @@ private fun RowScope.PostFab(selected: Boolean, onClick: () -> Unit) {
             shadowElevation = 2.dp,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = (-10).dp)
-                .size(50.dp)
+                .offset(y = (-8).dp)
+                .size(44.dp)
                 .semantics { contentDescription = "Buat tugas atau jasa" },
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+                Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
             }
         }
         Text(
             "Buat",
             style = MaterialTheme.typography.labelSmall,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 42.dp),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 38.dp),
         )
     }
 }

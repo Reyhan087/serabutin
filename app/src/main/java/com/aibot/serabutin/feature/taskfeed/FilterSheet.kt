@@ -146,7 +146,7 @@ fun FilterSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = ScreenPadding, vertical = 12.dp)
-                    .height(56.dp),
+                    .height(48.dp),
             ) { Text("Lihat hasil", style = MaterialTheme.typography.titleSmall) }
         }
     }

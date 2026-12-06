@@ -74,7 +74,7 @@ val ScreenPadding: Dp = 20.dp
 @Composable
 fun PageHeader(title: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     Row(
-        modifier.fillMaxWidth().padding(start = ScreenPadding, end = ScreenPadding - 8.dp, top = 16.dp, bottom = 8.dp).heightIn(min = 48.dp),
+        modifier.fillMaxWidth().padding(start = ScreenPadding, end = ScreenPadding - 8.dp, top = 12.dp, bottom = 4.dp).heightIn(min = 44.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
@@ -134,11 +134,8 @@ fun IconWell(
     val shape = RoundedCornerShape(radius)
     val fill = when {
         selected -> Modifier.background(MaterialTheme.colorScheme.primary, shape)
-        // varian lembut: gradasi putih → biru muda + garis tipis, untuk latar abstrak Beranda
-        soft -> Modifier
-            .background(Brush.verticalGradient(listOf(Color.White, Sky50)), shape)
-            .border(1.dp, Sky100, shape)
-        else -> Modifier.background(MaterialTheme.colorScheme.surfaceVariant, shape)
+        // DESIGN.md: ikon tidak diberi latar berwarna; ukuran wadah tetap supaya baris sejajar.
+        else -> Modifier
     }
     Box(
         modifier
@@ -339,7 +336,7 @@ fun TaskCard(
                     Text(
                         formatRupiahShort(FeeCalculator.netForWorker(task.pay, task.feePercent)),
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                     )
                 }
                 Text(

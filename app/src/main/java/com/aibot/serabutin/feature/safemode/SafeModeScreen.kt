@@ -195,7 +195,7 @@ private fun Timer(startAt: Long, durationMin: Int) {
     val secs = (abs(left) / 1_000) % 60
     val text = "%02d:%02d:%02d".format(mins / 60, mins % 60, secs)
     if (left >= 0) {
-        IconText(Icons.Outlined.Timer, "Sisa waktu $text", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, iconSize = 24)
+        IconText(Icons.Outlined.Timer, "Sisa waktu $text", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, iconSize = 24)
     } else {
         IconText(Icons.Outlined.Timer, "Lewat $text dari perkiraan", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.error, iconTint = MaterialTheme.colorScheme.error, iconSize = 24)
     }

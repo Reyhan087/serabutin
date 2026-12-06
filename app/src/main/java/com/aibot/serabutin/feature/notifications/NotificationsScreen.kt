@@ -106,7 +106,7 @@ fun NotificationsScreen(onBack: () -> Unit, onOpenTask: (String) -> Unit, viewMo
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(n.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (n.read) null else FontWeight.Bold)
+                        Text(n.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (n.read) null else FontWeight.Medium)
                         Text(n.body, style = MaterialTheme.typography.bodyMedium)
                         Text(formatDateTime(n.createdAt), style = MaterialTheme.typography.bodySmall)
                     }

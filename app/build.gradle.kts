@@ -33,6 +33,9 @@ android {
 
     buildTypes {
         release {
+            // Supaya build release (lebih cepat dari debug) bisa langsung di-Run dari Android Studio ke HP.
+            // Untuk rilis ke Play Store nanti, ganti dengan kunci rilis sendiri.
+            signingConfig = signingConfigs.getByName("debug")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

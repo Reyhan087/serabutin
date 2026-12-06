@@ -161,7 +161,7 @@ fun ServiceDetailScreen(
                         modifier = side.padding(top = 4.dp),
                     )
                 }
-                val btn = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp).height(52.dp)
+                val btn = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 12.dp).height(48.dp)
                 if (state.isMine) {
                     OutlinedButton(onClick = { onEdit(s.id) }, shape = CircleShape, modifier = btn) { Text("Ubah jasa") }
                 } else {

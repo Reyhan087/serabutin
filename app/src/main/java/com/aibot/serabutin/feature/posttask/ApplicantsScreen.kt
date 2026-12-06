@@ -98,7 +98,7 @@ private fun ApplicantCard(app: TaskApplication, canChoose: Boolean, onChoose: ()
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(app.workerName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(app.workerName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 LevelBadge(app.workerLevel)
             }
             val rating = if (app.workerRating > 0) "%.1f".format(app.workerRating) else "Belum ada rating"
@@ -111,7 +111,7 @@ private fun ApplicantCard(app: TaskApplication, canChoose: Boolean, onChoose: ()
             )
             Text("\"${app.note}\"", style = MaterialTheme.typography.bodyMedium)
             when {
-                app.status == ApplicationStatus.ACCEPTED -> IconText(Icons.Outlined.CheckCircle, "Terpilih", color = StatusDone, iconTint = StatusDone, fontWeight = FontWeight.SemiBold)
+                app.status == ApplicationStatus.ACCEPTED -> IconText(Icons.Outlined.CheckCircle, "Terpilih", color = StatusDone, iconTint = StatusDone, fontWeight = FontWeight.Medium)
                 canChoose -> Button(onClick = onChoose, modifier = Modifier.padding(top = 4.dp)) { Text("Pilih jadi penggarap") }
             }
         }

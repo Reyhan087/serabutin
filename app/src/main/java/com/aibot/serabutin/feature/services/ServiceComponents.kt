@@ -57,7 +57,7 @@ fun ServiceRow(
                     Spacer(Modifier.width(12.dp))
                     Column(horizontalAlignment = Alignment.End) {
                         Text("mulai", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(formatRupiahShort(service.priceFrom), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(formatRupiahShort(service.priceFrom), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
                     }
                 }
                 Text(

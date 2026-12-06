@@ -46,12 +46,11 @@ fun SearchBar(
     Row(
         modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .shadow(2.dp, CircleShape, ambientColor = Sky200, spotColor = Sky200)
+            .height(44.dp)
             .clip(CircleShape)
             .background(Color.White)
-            .border(1.dp, Sky100, CircleShape)
-            .padding(start = 18.dp, end = 4.dp),
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Outlined.Search, contentDescription = null, tint = muted, modifier = Modifier.size(20.dp))

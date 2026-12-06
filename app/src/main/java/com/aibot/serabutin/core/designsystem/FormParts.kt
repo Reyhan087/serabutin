@@ -79,16 +79,14 @@ fun TipCard(
     onLink: () -> Unit = {},
 ) {
     Column(
-        modifier.fillMaxWidth().padding(horizontal = ScreenPadding).clip(RoundedCornerShape(20.dp)).background(Sky50).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier.fillMaxWidth().padding(horizontal = ScreenPadding).clip(RoundedCornerShape(16.dp)).background(Sky50).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(36.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
         }
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (linkText != null) {
             Row(
                 Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onLink).padding(vertical = 4.dp),
@@ -105,11 +103,11 @@ fun TipCard(
 /** Judul bagian formulir + keterangan singkat. */
 @Composable
 fun FormSection(title: String, subtitle: String? = null) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = ScreenPadding).padding(top = 28.dp, bottom = 4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = ScreenPadding).padding(top = 24.dp, bottom = 2.dp)) {
         Text(title, style = MaterialTheme.typography.titleLarge)
         if (subtitle != null) {
-            Spacer(Modifier.height(4.dp))
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(2.dp))
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -218,7 +216,7 @@ fun RowScope.OptionCard(label: String, icon: ImageVector, selected: Boolean, onC
         shape = RoundedCornerShape(16.dp),
         color = if (selected) Sky50 else Color.White,
         border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.weight(1f).height(56.dp),
+        modifier = Modifier.weight(1f).height(48.dp),
     ) {
         Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             val c = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -240,7 +238,7 @@ fun PickerField(icon: ImageVector, text: String, placeholder: Boolean, onClick: 
             .background(Color.White)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .height(56.dp)
+            .height(48.dp)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -306,10 +304,9 @@ fun BottomActionBar(note: String?, label: String, onClick: () -> Unit, enabled: 
         Button(
             onClick = onClick,
             enabled = enabled,
-            shape = RoundedCornerShape(16.dp),
-            contentPadding = PaddingValues(vertical = 16.dp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 10.dp).height(56.dp),
-        ) { Text(label, style = MaterialTheme.typography.titleSmall) }
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 10.dp).height(48.dp),
+        ) { Text(label, style = MaterialTheme.typography.labelLarge) }
     }
 }
 
@@ -320,8 +317,8 @@ fun DashedButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifi
     Row(
         modifier
             .fillMaxWidth()
-            .height(52.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .height(48.dp)
+            .clip(RoundedCornerShape(14.dp))
             .drawBehind {
                 drawRoundRect(
                     color = color,

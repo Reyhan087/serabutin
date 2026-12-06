@@ -48,25 +48,24 @@ private fun style(size: Float, line: Float, weight: FontWeight): TextStyle = Tex
     ),
 )
 
+/**
+ * Skala huruf ringkas bergaya Apple (lihat DESIGN.md):
+ * judul Medium (500), isi Regular (400), tombol Medium. SemiBold/Bold tidak dipakai di skala ini.
+ */
 val Typography = Typography(
-    // Large Title & variannya
-    displayLarge = style(40f, 48f, FontWeight.Bold),
-    displayMedium = style(34f, 41f, FontWeight.Bold),     // iOS Large Title
-    displaySmall = style(30f, 36f, FontWeight.Bold),
-    // Title 1 / Title 2
-    headlineLarge = style(28f, 34f, FontWeight.SemiBold), // iOS Title 1
-    headlineMedium = style(24f, 30f, FontWeight.SemiBold),
-    headlineSmall = style(22f, 28f, FontWeight.SemiBold), // iOS Title 2
-    // Title 3 / Headline / Subheadline tebal
-    titleLarge = style(20f, 25f, FontWeight.SemiBold),    // iOS Title 3
-    titleMedium = style(17f, 22f, FontWeight.SemiBold),   // iOS Headline
-    titleSmall = style(15f, 20f, FontWeight.Medium),
-    // Body / Subheadline / Footnote
-    bodyLarge = style(16f, 22f, FontWeight.Normal),       // Body (16 agar pas di layar Android)
-    bodyMedium = style(15f, 20f, FontWeight.Normal),      // iOS Subheadline
-    bodySmall = style(13f, 18f, FontWeight.Normal),       // iOS Footnote
-    // Tombol, chip, caption
-    labelLarge = style(15f, 20f, FontWeight.Medium),      // teks tombol
-    labelMedium = style(12f, 16f, FontWeight.Medium),     // iOS Caption 1
-    labelSmall = style(11f, 13f, FontWeight.Medium),      // iOS Caption 2
+    displayLarge = style(34f, 41f, FontWeight.Medium),
+    displayMedium = style(30f, 36f, FontWeight.Medium),
+    displaySmall = style(26f, 32f, FontWeight.Medium),
+    headlineLarge = style(26f, 32f, FontWeight.Medium),
+    headlineMedium = style(22f, 28f, FontWeight.Medium),   // judul halaman
+    headlineSmall = style(20f, 26f, FontWeight.Medium),
+    titleLarge = style(17f, 22f, FontWeight.Medium),       // judul bagian
+    titleMedium = style(16f, 21f, FontWeight.Medium),      // judul kartu, nama
+    titleSmall = style(14f, 19f, FontWeight.Medium),       // judul kecil, harga
+    bodyLarge = style(15f, 21f, FontWeight.Normal),        // isi utama, kolom isian
+    bodyMedium = style(14f, 20f, FontWeight.Normal),       // isi
+    bodySmall = style(12f, 16f, FontWeight.Normal),        // keterangan
+    labelLarge = style(14f, 18f, FontWeight.Medium),       // teks tombol
+    labelMedium = style(12f, 16f, FontWeight.Medium),      // chip, label kecil
+    labelSmall = style(11f, 13f, FontWeight.Normal),       // caption
 )

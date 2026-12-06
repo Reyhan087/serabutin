@@ -79,7 +79,7 @@ fun CategoryTabs(
                     c ?: "Semua",
                     style = MaterialTheme.typography.titleSmall,
                     color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = if (sel) FontWeight.SemiBold else null,
+                    fontWeight = if (sel) FontWeight.Medium else null,
                 )
                 Spacer(Modifier.height(6.dp))
                 Box(
@@ -113,9 +113,9 @@ private fun PillButton(icon: ImageVector, label: String, active: Boolean, onClic
         shape = CircleShape,
         color = if (active) Sky50 else Color.White,
         border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.height(44.dp),
+        modifier = Modifier.height(36.dp),
     ) {
-        Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(label, style = MaterialTheme.typography.labelLarge, color = fg)
@@ -138,9 +138,9 @@ fun ActiveFilterChips(chips: List<Triple<String, ImageVector?, () -> Unit>>, mod
                 shape = CircleShape,
                 color = Color.White,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.height(40.dp),
+                modifier = Modifier.height(34.dp),
             ) {
-                Row(Modifier.padding(start = 14.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(start = 12.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (icon != null) {
                         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -176,7 +176,7 @@ fun SortSheet(options: List<String>, selected: Int, onSelect: (Int) -> Unit, onD
                         label,
                         style = MaterialTheme.typography.bodyLarge,
                         color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        fontWeight = if (sel) FontWeight.SemiBold else null,
+                        fontWeight = if (sel) FontWeight.Medium else null,
                         modifier = Modifier.weight(1f),
                     )
                     if (sel) Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -213,22 +213,20 @@ fun BrowseCard(
             .clip(shape)
             .background(Color.White)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .clickable(onClick = onClick)
+            .pressClickable(onClick = onClick)
             .height(IntrinsicSize.Min)
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // ---------- kotak kategori ----------
         Column(
-            Modifier.width(84.dp).fillMaxHeight().heightIn(min = 108.dp)
-                .clip(RoundedCornerShape(16.dp)).background(style.tint.copy(alpha = 0.10f)).padding(vertical = 12.dp, horizontal = 4.dp),
+            Modifier.width(64.dp).fillMaxHeight().heightIn(min = 84.dp)
+                .clip(RoundedCornerShape(12.dp)).background(style.tint.copy(alpha = 0.08f)).padding(vertical = 10.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Box(Modifier.size(48.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(style.icon, contentDescription = null, tint = style.tint, modifier = Modifier.size(26.dp))
-            }
-            Spacer(Modifier.height(8.dp))
+            Icon(style.icon, contentDescription = null, tint = style.tint, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 categoryShortName(category),
                 style = MaterialTheme.typography.labelMedium,
@@ -240,12 +238,12 @@ fun BrowseCard(
         }
 
         // ---------- isi ----------
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Payments, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(price, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                Text(price, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                 if (priceSuffix != null) {
                     Text(" $priceSuffix", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

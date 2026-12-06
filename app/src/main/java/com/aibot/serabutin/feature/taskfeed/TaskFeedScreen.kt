@@ -105,6 +105,7 @@ import com.aibot.serabutin.feature.notifications.NotificationBell
 import com.aibot.serabutin.feature.profile.Avatar
 import com.aibot.serabutin.ui.theme.Amber40
 import java.util.Calendar
+import com.aibot.serabutin.core.designsystem.pressClickable
 import android.app.Activity
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -391,7 +392,7 @@ private fun HomeHeader(
                 Box(
                     Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onOpenProfile, onClickLabel = "Buka profil"),
                     contentAlignment = Alignment.Center,
-                ) { Avatar(name = name, photoUrl = photoUrl, size = 36) }
+                ) { Avatar(name = name, photoUrl = photoUrl, size = 32) }
             }
             Spacer(Modifier.height(16.dp))
             Row(
@@ -442,10 +443,10 @@ private fun ArrowHeader(title: String, modifier: Modifier = Modifier, onClick: (
             shape = CircleShape,
             color = Color.White,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.size(44.dp),
+            modifier = Modifier.size(34.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "Lihat semua $title", modifier = Modifier.size(20.dp))
+                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "Lihat semua $title", modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -464,7 +465,7 @@ private fun HomeTaskCard(task: Task, onClick: () -> Unit) {
             .clip(shape)
             .background(Color.White)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .clickable(onClick = onClick),
+            .pressClickable(onClick = onClick),
     ) {
         Row(
             Modifier.fillMaxWidth().background(style.tint.copy(alpha = 0.10f)).padding(horizontal = 14.dp, vertical = 10.dp),
@@ -478,11 +479,11 @@ private fun HomeTaskCard(task: Task, onClick: () -> Unit) {
             Text(
                 task.title,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(formatRupiahShort(task.pay), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+            Text(formatRupiahShort(task.pay), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
             CardMeta(Icons.Outlined.LocationOn, if (task.type == TaskType.ONLINE) "Online" else task.address?.takeIf { it.isNotBlank() } ?: "Tatap muka")
             CardMeta(Icons.Outlined.Schedule, timeAgo(task.createdAt))
             CardMeta(Icons.Outlined.PersonOutline, task.posterName)
@@ -509,7 +510,7 @@ private fun HomeServiceCard(service: Service, onClick: () -> Unit) {
             .clip(shape)
             .background(Color.White)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .clickable(onClick = onClick),
+            .pressClickable(onClick = onClick),
     ) {
         Box(Modifier.fillMaxWidth().height(160.dp).background(style.tint.copy(alpha = 0.10f))) {
             val cover = service.photoUrls.firstOrNull()
@@ -532,13 +533,13 @@ private fun HomeServiceCard(service: Service, onClick: () -> Unit) {
             Text(
                 service.title,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("Mulai ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(formatRupiahShort(service.priceFrom), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                Text(formatRupiahShort(service.priceFrom), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
             }
             cheapest?.estimate?.takeIf { it.isNotBlank() }?.let { CardMeta(Icons.Outlined.Schedule, it) }
             CardMeta(Icons.Outlined.LocationOn, if (service.type == TaskType.ONLINE) "Online" else service.area.ifBlank { "Tatap muka" })
@@ -618,7 +619,7 @@ private fun ArrowButton(icon: ImageVector, label: String, filled: Boolean, enabl
         shape = CircleShape,
         color = if (filled) primary.copy(alpha = if (enabled) 1f else 0.35f) else Color.White,
         border = if (filled) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.size(34.dp),
+        modifier = Modifier.size(32.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
@@ -637,17 +638,15 @@ private fun CategoryTileCard(label: String, icon: ImageVector, tint: Color, onCl
     val shape = RoundedCornerShape(16.dp)
     Column(
         Modifier
-            .size(width = 84.dp, height = 92.dp)
+            .size(width = 76.dp, height = 80.dp)
             .clip(shape)
             .background(Color.White)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .clickable(onClick = onClick),
+            .pressClickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(Modifier.size(40.dp).background(tint.copy(alpha = 0.12f), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-        }
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
         Spacer(Modifier.height(8.dp))
         Text(
             label,

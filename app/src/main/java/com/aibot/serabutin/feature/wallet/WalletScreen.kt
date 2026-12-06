@@ -199,7 +199,7 @@ private fun LedgerRow(
                 Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(amount, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = amountColor)
+            Text(amount, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = amountColor)
         }
         Hairline(Modifier.padding(end = ScreenPadding), inset = ScreenPadding + 50.dp)
     }

@@ -60,10 +60,10 @@ fun UseBackdrop(style: BackdropStyle) {
 /** Lapisan latar, dipanggil sekali di root di belakang semua layar. */
 @Composable
 fun BoxScope.BackdropLayer() {
-    val alpha = when (Backdrop.style) {
+    when (Backdrop.style) {
         BackdropStyle.None -> return
-        BackdropStyle.Home -> 1f
-        BackdropStyle.Subtle -> 0.55f
+        // Latar netral (DESIGN.md): gradasi biru tidak dipakai lagi, sekaligus lebih ringan digambar.
+        BackdropStyle.Home, BackdropStyle.Subtle -> return
         BackdropStyle.HomeBrand -> {
             Box(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth()
@@ -73,10 +73,4 @@ fun BoxScope.BackdropLayer() {
             return
         }
     }
-    Image(
-        painterResource(R.drawable.bg_backdrop_gradient),
-        contentDescription = null,
-        contentScale = ContentScale.FillBounds,
-        modifier = Modifier.fillMaxSize().alpha(alpha),
-    )
 }

@@ -32,7 +32,7 @@ fun Avatar(name: String, photoUrl: String?, modifier: Modifier = Modifier, local
                         size >= 56 -> MaterialTheme.typography.titleLarge
                         else -> MaterialTheme.typography.titleSmall
                     },
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.primary,
                 )
             }

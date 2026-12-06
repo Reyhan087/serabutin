@@ -225,7 +225,7 @@ private fun PostedTaskRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(formatRupiah(task.pay), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        Text(formatRupiah(task.pay), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
 
         val small = PaddingValues(horizontal = 14.dp)
         val h = Modifier.height(36.dp)

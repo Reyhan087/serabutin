@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.aibot.serabutin.core.designsystem.RemoteImage
+import com.aibot.serabutin.core.designsystem.pressClickable
 import com.aibot.serabutin.core.designsystem.categoryStyle
 import com.aibot.serabutin.domain.model.Service
 import com.aibot.serabutin.domain.model.User
@@ -136,13 +137,13 @@ private fun ServiceBrowseCard(s: Service, owner: User?, onClick: () -> Unit) {
             .clip(shape)
             .background(Color.White)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .clickable(onClick = onClick)
+            .pressClickable(onClick = onClick)
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
             // Ukuran tetap: foto portrait tidak boleh membuat kartu jadi tinggi (gambar dipotong rapi).
-            Modifier.size(width = 112.dp, height = 156.dp)
+            Modifier.size(width = 96.dp, height = 128.dp)
                 .clip(RoundedCornerShape(16.dp)).background(style.tint.copy(alpha = 0.10f)),
             contentAlignment = Alignment.Center,
         ) {
@@ -150,12 +151,10 @@ private fun ServiceBrowseCard(s: Service, owner: User?, onClick: () -> Unit) {
             if (cover != null) {
                 RemoteImage(cover, Modifier.fillMaxSize())
             } else {
-                Box(Modifier.size(56.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(style.icon, contentDescription = null, tint = style.tint, modifier = Modifier.size(28.dp))
-                }
+                Icon(style.icon, contentDescription = null, tint = style.tint, modifier = Modifier.size(28.dp))
             }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 "Jasa ${s.category}",
                 style = MaterialTheme.typography.labelSmall,
@@ -166,12 +165,12 @@ private fun ServiceBrowseCard(s: Service, owner: User?, onClick: () -> Unit) {
                     .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), CircleShape)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             )
-            Text(s.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(s.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Payments, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Mulai ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(formatRupiahShort(s.priceFrom), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                Text(formatRupiahShort(s.priceFrom), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
             }
             val rating = when {
                 owner == null -> null

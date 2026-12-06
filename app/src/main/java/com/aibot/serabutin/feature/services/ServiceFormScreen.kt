@@ -403,7 +403,7 @@ private fun SmallCaps(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
@@ -426,7 +426,7 @@ private fun NoteBox(text: String) {
 private fun ReadOnlyField(text: String, placeholder: Boolean, helper: String) {
     Column(Modifier.fillMaxWidth().padding(horizontal = ScreenPadding)) {
         Box(
-            Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(16.dp)).background(SurfaceMuted).padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)).background(SurfaceMuted).padding(horizontal = 16.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(

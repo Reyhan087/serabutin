@@ -90,7 +90,7 @@ fun ActivityScreen(
 
         // ---------- dua tombol aksi ----------
         Row(side.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val h = Modifier.weight(1f).height(52.dp)
+            val h = Modifier.weight(1f).height(44.dp)
             val pad = PaddingValues(horizontal = 12.dp)
             Button(onClick = onPostTask, modifier = h, shape = RoundedCornerShape(16.dp), contentPadding = pad) {
                 Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(20.dp))

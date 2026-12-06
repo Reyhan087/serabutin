@@ -15,7 +15,7 @@ val Blue95 = Color(0xFFEEF3FF)
 val Amber40 = Color(0xFFE08A00)       // aksen kecil (rating, peringkat)
 val Amber90 = Color(0xFFFFE8C2)
 
-val Background = Color(0xFFF5F8FC)    // off-white dengan sentuhan biru
+val Background = Color(0xFFF6F7F9)    // off-white dengan sentuhan biru
 val SurfaceMuted = Color(0xFFEEF2F8)  // isian lembut: kolom cari, wadah ikon, kartu di layar detail
 val Hairline = Color(0xFFE6EBF2)      // garis pemisah tipis
 val CardWhite = Color(0xFFFFFFFF)

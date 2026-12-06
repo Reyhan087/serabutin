@@ -100,7 +100,7 @@ private fun ColumnScope.TaskDetailBody(
 
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(formatRupiah(task.pay), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                    Text(formatRupiah(task.pay), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium)
                     Text(
                         "Kamu terima ${formatRupiah(FeeCalculator.netForWorker(task.pay, task.feePercent))} " +
                             "setelah biaya layanan ${task.feePercent}%.",

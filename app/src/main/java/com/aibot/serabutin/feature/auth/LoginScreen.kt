@@ -130,7 +130,7 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(50.dp),
             ) {
                 if (state.isLoading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
-                else Text(if (register) "DAFTAR" else "MASUK", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                else Text(if (register) "DAFTAR" else "MASUK", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
             }
 
             if (viewModel.showDemoButtons) {
@@ -153,7 +153,7 @@ fun LoginScreen(
             Text(
                 buildAnnotatedString {
                     append(if (register) "Dengan mendaftar, kamu setuju dengan\n" else "Dengan masuk, kamu setuju dengan\n")
-                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("Kebijakan Privasi & Syarat Layanan") }
+                    withStyle(SpanStyle(fontWeight = FontWeight.Medium)) { append("Kebijakan Privasi & Syarat Layanan") }
                 },
                 // Kecil supaya muat di area biru tua tanpa menempel ke garis gelombang.
                 style = MaterialTheme.typography.labelSmall,
@@ -163,7 +163,7 @@ fun LoginScreen(
             Text(
                 buildAnnotatedString {
                     append(if (register) "Sudah punya akun? " else "Belum punya akun? ")
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(if (register) "Masuk" else "Daftar") }
+                    withStyle(SpanStyle(fontWeight = FontWeight.Medium)) { append(if (register) "Masuk" else "Daftar") }
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White,
