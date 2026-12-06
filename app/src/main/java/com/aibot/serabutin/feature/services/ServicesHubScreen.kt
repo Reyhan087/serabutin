@@ -37,11 +37,13 @@ import com.aibot.serabutin.core.designsystem.TaskCard
 import com.aibot.serabutin.domain.model.TaskStatus
 
 const val HUB_ORDERS = 0
-const val HUB_LISTING = 1
+const val HUB_OFFERS = 1
+const val HUB_LISTING = 2
 
 /**
- * Halaman Jasa: dua tab.
+ * Halaman Jasa: tiga tab.
  * - Pesanan: jasa yang kamu pesan + pesanan yang masuk ke jasamu.
+ * - Penawaran: permintaan penawaran custom (yang kamu kirim + yang masuk ke jasamu).
  * - Jasa saya: jasa yang kamu tawarkan.
  */
 @Composable
@@ -55,24 +57,31 @@ fun ServicesHubScreen(
     onOpenTask: (String) -> Unit,
     onOpenApplicants: (String) -> Unit,
     onOpenProgress: (String) -> Unit,
+    onOpenOffer: (String) -> Unit,
     orders: ServiceOrdersViewModel = viewModel(),
     mine: MyServicesViewModel = viewModel(),
+    offers: OffersViewModel = viewModel(),
 ) {
     var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(HUB_ORDERS, HUB_LISTING)) }
     val o by orders.state.collectAsState()
     val m by mine.state.collectAsState()
+    val of by offers.state.collectAsState()
     val list = o.orders
 
     Column(Modifier.fillMaxSize()) {
-        if (tab == HUB_ORDERS) {
+        if (tab != HUB_LISTING) {
             DetailHeader("Jasa", "Pesanan dan jasamu.", onBack, Icons.Outlined.Search, "Cari jasa", onFindServices)
         } else {
             DetailHeader("Jasa", "Pesanan dan jasamu.", onBack, Icons.Outlined.Add, "Tawarkan jasa", onNewService)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { FilterPills(listOf("Pesanan", "Jasa saya"), tab, { tab = it }) }
+            Box(Modifier.weight(1f)) { FilterPills(listOf("Pesanan", "Penawaran", "Jasa saya"), tab, { tab = it }) }
             Text(
-                if (tab == HUB_ORDERS) "${list?.size ?: 0} pesanan" else "${m.list?.size ?: 0} jasa",
+                when (tab) {
+                    HUB_ORDERS -> "${list?.size ?: 0} pesanan"
+                    HUB_OFFERS -> "${of.all?.size ?: 0} penawaran"
+                    else -> "${m.list?.size ?: 0} jasa"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(end = ScreenPadding),
@@ -83,6 +92,8 @@ fun ServicesHubScreen(
         Box(Modifier.weight(1f)) {
             if (tab == HUB_LISTING) {
                 MyServicesList(onNewService = onNewService, onEditService = onEditService, onOpenService = onOpenService, vm = mine)
+            } else if (tab == HUB_OFFERS) {
+                OffersList(onOpenOffer = onOpenOffer, onFindServices = onFindServices, vm = offers)
             } else {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                     o.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = ScreenPadding)) } }

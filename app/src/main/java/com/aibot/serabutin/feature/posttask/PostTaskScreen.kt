@@ -256,7 +256,11 @@ fun PostTaskScreen(
             FormTextField(
                 state.payInput, vm::onPay, "50000",
                 number = true, prefix = "Rp",
-                helper = if (state.pay > 0) "Penggarap menerima ${formatRupiah(FeeCalculator.netForWorker(state.pay, state.feePercent))}" else null,
+                helper = when {
+                    state.payLocked -> "Harga final dari penawaran yang kamu setujui, tidak bisa diubah."
+                    state.pay > 0 -> "Penggarap menerima ${formatRupiah(FeeCalculator.netForWorker(state.pay, state.feePercent))}"
+                    else -> null
+                },
             )
             Hint(
                 "Saldo tersedia ${state.available?.let(::formatRupiah) ?: "..."}" +

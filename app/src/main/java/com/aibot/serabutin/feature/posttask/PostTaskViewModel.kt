@@ -28,6 +28,8 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
     private var service: Service? = null
     /** Indeks paket aktif yang dipilih di detail jasa. */
     private val packageIndex: Int = savedState.get<Int>("pkg") ?: 0
+    /** Diisi kalau tugas ini dibuat dari penawaran custom yang disetujui. */
+    private val offerId: String? = savedState.get<String>("offerId")?.takeIf { it.isNotBlank() }
     val config = AppConfig()
 
     private val _state = MutableStateFlow(PostTaskUiState(feePercent = config.serviceFeePercent))
@@ -44,6 +46,33 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
                 viewModelScope.launch {
                     val sv = runCatching { AppContainer.serviceRepository.get(id) }.getOrNull() ?: return@launch
                     service = sv
+                    // Penawaran custom: isi dari brief + harga final yang sudah disetujui.
+                    if (offerId != null) {
+                        val offer = runCatching { AppContainer.offerRepository.get(offerId) }.getOrNull()
+                        if (offer?.price != null && offer.requesterId == u) {
+                            val desc = buildString {
+                                append("Memesan jasa \"${sv.title}\" dengan penawaran custom.\n\n")
+                                append(offer.brief)
+                                if (offer.estimate.isNotBlank()) append("\n\nEstimasi pengerjaan: ${offer.estimate}")
+                                if (offer.quoteNote.isNotBlank()) append("\nCatatan penyedia jasa: ${offer.quoteNote}")
+                            }
+                            _state.update {
+                                it.copy(
+                                    title = "${sv.title} (custom)".take(80),
+                                    description = desc.take(1000),
+                                    category = sv.category,
+                                    type = sv.type,
+                                    payInput = offer.price.toString(),
+                                    payLocked = true,
+                                    address = if (sv.type == TaskType.ONSITE) sv.area else it.address,
+                                    serviceTitle = sv.title,
+                                    serviceOwnerName = sv.ownerName,
+                                    packageName = "custom",
+                                )
+                            }
+                            return@launch
+                        }
+                    }
                     // Isi formulir dari paket yang dipilih; pemesan tetap bisa mengubahnya.
                     val pkg = sv.activePackages.getOrNull(packageIndex) ?: sv.activePackages.firstOrNull()
                     val desc = if (pkg == null) sv.description else buildString {
@@ -84,7 +113,7 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
     fun onCategory(v: String) = _state.update { it.copy(category = v, error = null) }
     fun onType(v: TaskType) = _state.update { it.copy(type = v, error = null) }
     fun onAddress(v: String) = _state.update { it.copy(address = v.take(200), error = null) }
-    fun onPay(v: String) = _state.update { it.copy(payInput = v.filter(Char::isDigit).take(8), error = null) }
+    fun onPay(v: String) = _state.update { if (it.payLocked) it else it.copy(payInput = v.filter(Char::isDigit).take(8), error = null) }
     fun onStartAt(millis: Long) = _state.update { it.copy(startAt = millis, error = null) }
     fun onDuration(min: Int) = _state.update { it.copy(durationMin = min, error = null) }
     fun onBriefAnswer(index: Int, v: String) = _state.update { s ->
@@ -197,6 +226,8 @@ class PostTaskViewModel(savedState: SavedStateHandle) : ViewModel() {
             }
             runCatching { repo.publish(taskId, u) }
                 .onSuccess {
+                    // Penawaran custom: tandai disetujui dan tautkan ke tugas ini.
+                    offerId?.let { id -> runCatching { AppContainer.offerRepository.markAccepted(id, taskId) } }
                     // Pesan jasa: beri tahu penyedia jasa supaya melamar tugas ini.
                     service?.let { sv ->
                         AppContainer.notificationRepository.send(

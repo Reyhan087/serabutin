@@ -193,3 +193,33 @@ data class ServiceReport(
     val status: ReportStatus,
     val createdAt: Long,
 )
+
+enum class OfferStatus(val label: String) {
+    REQUESTED("Menunggu harga"),
+    QUOTED("Harga dikirim"),
+    ACCEPTED("Disetujui"),
+    DECLINED("Ditolak penyedia"),
+    CANCELLED("Dibatalkan"),
+}
+
+/**
+ * Permintaan penawaran custom: offers/{id}. Pemesan mengirim brief, penyedia jasa membalas
+ * dengan harga final dan estimasi, lalu pemesan menyetujui (lanjut memesan) atau menolak.
+ */
+data class Offer(
+    val id: String,
+    val serviceId: String,
+    val serviceTitle: String,
+    val ownerId: String,
+    val ownerName: String,
+    val requesterId: String,
+    val requesterName: String,
+    val brief: String,
+    val status: OfferStatus,
+    val price: Long? = null,
+    val estimate: String = "",
+    val quoteNote: String = "",
+    val taskId: String? = null,
+    val createdAt: Long = 0,
+    val updatedAt: Long = 0,
+)

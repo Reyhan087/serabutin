@@ -332,6 +332,49 @@ service cloud.firestore {
       allow update: if isAdmin();
     }
 
+    // Penawaran custom: pemesan kirim brief -> penyedia jasa kirim harga final -> pemesan setuju (memesan) atau menolak.
+    function svc(id) { return get(/databases/$(db)/documents/services/$(id)).data; }
+    function offerChanged(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    match /offers/{offerId} {
+      allow read: if signedIn() && (resource.data.requesterId == uid() || resource.data.ownerId == uid() || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.requesterId == uid()
+        && request.resource.data.status == 'REQUESTED'
+        && request.resource.data.ownerId != uid()
+        && request.resource.data.brief is string
+        && request.resource.data.brief.size() >= 10 && request.resource.data.brief.size() <= 500
+        && exists(/databases/$(db)/documents/services/$(request.resource.data.serviceId))
+        && svc(request.resource.data.serviceId).ownerId == request.resource.data.ownerId
+        && svc(request.resource.data.serviceId).active == true;
+      allow update: if signedIn() && (
+        // penyedia jasa: kirim harga final
+        (uid() == resource.data.ownerId && resource.data.status == 'REQUESTED'
+          && request.resource.data.status == 'QUOTED'
+          && offerChanged(['status', 'price', 'estimate', 'quoteNote', 'updatedAt'])
+          && request.resource.data.price is int
+          && request.resource.data.price >= 10000 && request.resource.data.price <= 5000000
+          && request.resource.data.estimate is string && request.resource.data.estimate.size() <= 50
+          && request.resource.data.quoteNote is string && request.resource.data.quoteNote.size() <= 300)
+        // penyedia jasa: tolak permintaan
+        || (uid() == resource.data.ownerId && resource.data.status == 'REQUESTED'
+          && request.resource.data.status == 'DECLINED'
+          && offerChanged(['status', 'quoteNote', 'updatedAt'])
+          && request.resource.data.quoteNote is string && request.resource.data.quoteNote.size() <= 300)
+        // pemesan: batalkan / tolak harga
+        || (uid() == resource.data.requesterId && resource.data.status in ['REQUESTED', 'QUOTED']
+          && request.resource.data.status == 'CANCELLED'
+          && offerChanged(['status', 'updatedAt']))
+        // pemesan: setuju, setelah tugas pesanannya terbit
+        || (uid() == resource.data.requesterId && resource.data.status == 'QUOTED'
+          && request.resource.data.status == 'ACCEPTED'
+          && offerChanged(['status', 'taskId', 'updatedAt'])
+          && taskNow(request.resource.data.taskId).posterId == uid()
+          && taskNow(request.resource.data.taskId).pay == resource.data.price)
+      );
+    }
+
     // Penarikan saldo: id = id transaksi WITHDRAW-nya. Diproses Admin.
     match /withdrawals/{wid} {
       allow read: if signedIn() && (resource.data.uid == uid() || isAdmin());

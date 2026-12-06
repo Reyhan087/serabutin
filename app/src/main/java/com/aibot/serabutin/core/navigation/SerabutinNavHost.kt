@@ -71,6 +71,9 @@ import com.aibot.serabutin.feature.create.CreateChooserScreen
 import com.aibot.serabutin.feature.services.HUB_LISTING
 import com.aibot.serabutin.feature.services.HUB_ORDERS
 import com.aibot.serabutin.feature.services.ServicesHubScreen
+import com.aibot.serabutin.feature.services.RequestOfferScreen
+import com.aibot.serabutin.feature.services.OfferDetailScreen
+import com.aibot.serabutin.feature.services.HUB_OFFERS
 import com.aibot.serabutin.feature.services.ServiceDetailScreen
 import com.aibot.serabutin.feature.services.ServiceFormScreen
 import com.aibot.serabutin.feature.mytasks.MyTaskListScreen
@@ -161,6 +164,7 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 onOpenTask = { id -> nav.navigate(Routes.taskDetail(id)) },
                 onOpenApplicants = { id -> nav.navigate(Routes.applicants(id)) },
                 onOpenProgress = { id -> nav.navigate(Routes.progress(id)) },
+                onOpenOffer = { id -> nav.navigate(Routes.offerDetail(id)) },
             )
         }
         composable(
@@ -185,6 +189,27 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                 onBack = { nav.popBackStack() },
                 onOrder = { id, pkg -> nav.navigate(Routes.orderService(id, pkg)) },
                 onEdit = { id -> nav.navigate(Routes.serviceForm(id)) },
+                onRequestOffer = { id -> nav.navigate(Routes.offerRequest(id)) },
+            )
+        }
+        composable(
+            Routes.OFFER_REQUEST,
+            arguments = listOf(navArgument("serviceId") { type = NavType.StringType }),
+        ) {
+            RequestOfferScreen(
+                onBack = { nav.popBackStack() },
+                // Setelah terkirim: tampilkan tab Penawaran supaya pemesan bisa memantau balasannya.
+                onSent = { nav.navigate(Routes.servicesHub(HUB_OFFERS)) { popUpTo(Routes.OFFER_REQUEST) { inclusive = true } } },
+            )
+        }
+        composable(
+            Routes.OFFER_DETAIL,
+            arguments = listOf(navArgument("offerId") { type = NavType.StringType }),
+        ) {
+            OfferDetailScreen(
+                onBack = { nav.popBackStack() },
+                onAccept = { sid, oid -> nav.navigate(Routes.orderOffer(sid, oid)) },
+                onOpenService = { id -> nav.navigate(Routes.serviceDetail(id)) },
             )
         }
         composable(
@@ -222,6 +247,7 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
             arguments = listOf(
                 navArgument("serviceId") { type = NavType.StringType; nullable = true; defaultValue = null },
                 navArgument("pkg") { type = NavType.IntType; defaultValue = 0 },
+                navArgument("offerId") { type = NavType.StringType; nullable = true; defaultValue = null },
             ),
         ) {
             // Tab yang dibuka saat kembali ke layar utama (bisa datang dari Beranda atau dari detail jasa).

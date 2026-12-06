@@ -104,6 +104,7 @@ fun ServiceDetailScreen(
     onBack: () -> Unit,
     onOrder: (serviceId: String, packageIndex: Int) -> Unit,
     onEdit: (String) -> Unit,
+    onRequestOffer: (String) -> Unit = {},
     vm: ServiceDetailViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsState()
@@ -140,6 +141,7 @@ fun ServiceDetailScreen(
                     s = s,
                     state = state,
                     onOrder = onOrder,
+                    onRequestOffer = onRequestOffer,
                     onReport = vm::openReport,
                     modifier = Modifier.weight(1f),
                 )
@@ -173,6 +175,7 @@ private fun DetailContent(
     s: Service,
     state: ServiceDetailState,
     onOrder: (String, Int) -> Unit,
+    onRequestOffer: (String) -> Unit,
     onReport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -305,6 +308,7 @@ private fun DetailContent(
                     ) {
                         Text(if (pkg != null) "Pesan ${pkg.name}" else "Pesan jasa", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                    if (s.active) CustomOfferLink { onRequestOffer(s.id) }
                 }
             }
         }
@@ -349,6 +353,25 @@ private fun DetailContent(
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
                 }
             }
+        }
+    }
+}
+
+/** "Kebutuhanmu beda dari paket di atas? Minta penawaran custom" di bawah tombol pesan. */
+@Composable
+private fun CustomOfferLink(onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            "Kebutuhanmu beda dari paket di atas?",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Minta penawaran custom", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
         }
     }
 }

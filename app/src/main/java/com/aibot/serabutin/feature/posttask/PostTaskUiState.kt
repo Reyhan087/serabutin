@@ -27,6 +27,8 @@ data class PostTaskUiState(
     val serviceTitle: String? = null,
     val serviceOwnerName: String? = null,
     val packageName: String? = null,
+    /** Dari penawaran custom yang disetujui: bayaran = harga final, tidak bisa diubah. */
+    val payLocked: Boolean = false,
     val briefQuestions: List<String> = emptyList(),   // pertanyaan dari penyedia jasa
     val briefAnswers: List<String> = emptyList(),
     val agreed: Boolean = false,

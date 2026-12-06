@@ -21,15 +21,21 @@ object Routes {
 
     const val TASK_DETAIL = "task/{taskId}"   // S-07
     const val POST_TASK = "post_task"         // S-16 (navigasi biasa)
-    const val POST_TASK_PATTERN = "post_task?serviceId={serviceId}&pkg={pkg}" // + dari "Pesan jasa" (pkg = indeks paket)
+    const val POST_TASK_PATTERN = "post_task?serviceId={serviceId}&pkg={pkg}&offerId={offerId}" // + dari "Pesan jasa" (pkg = indeks paket)
     fun orderService(serviceId: String, pkg: Int = 0) = "post_task?serviceId=$serviceId&pkg=$pkg"
+    /** Pesan dengan harga final dari penawaran custom yang disetujui. */
+    fun orderOffer(serviceId: String, offerId: String) = "post_task?serviceId=$serviceId&offerId=$offerId"
+    const val OFFER_REQUEST = "offer_request/{serviceId}"
+    fun offerRequest(serviceId: String) = "offer_request/$serviceId"
+    const val OFFER_DETAIL = "offer/{offerId}"
+    fun offerDetail(id: String) = "offer/$id"
 
     // Jasa
     const val SERVICE_DETAIL = "service/{serviceId}"
     fun serviceDetail(id: String) = "service/$id"
     const val SERVICE_FORM = "service_form?serviceId={serviceId}"
     fun serviceForm(id: String? = null) = if (id == null) "service_form" else "service_form?serviceId=$id"
-    const val SERVICES_HUB = "services_hub?tab={tab}"   // Jasa: Pesanan | Jasa saya
+    const val SERVICES_HUB = "services_hub?tab={tab}"   // Jasa: Pesanan | Penawaran | Jasa saya
     fun servicesHub(tab: Int) = "services_hub?tab=$tab"
 
     /** Nilai khusus untuk membuka tab Cari langsung di segmen Jasa. */
