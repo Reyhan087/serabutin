@@ -66,34 +66,8 @@ fun LoginScreen(
     val register = state.isRegisterMode
 
     Box(Modifier.fillMaxSize().background(Color.White)) {
-        // ---------- gelombang + kaki halaman ----------
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(250.dp)) {
-            AuthWaves(Modifier.fillMaxSize())
-            Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 32.dp, vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Text(
-                    buildAnnotatedString {
-                        append(if (register) "Dengan mendaftar, kamu setuju dengan\n" else "Dengan masuk, kamu setuju dengan\n")
-                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("Kebijakan Privasi & Syarat Layanan") }
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.9f),
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    buildAnnotatedString {
-                        append(if (register) "Sudah punya akun? " else "Belum punya akun? ")
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(if (register) "Masuk" else "Daftar") }
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = viewModel::toggleMode).padding(8.dp),
-                )
-            }
-        }
+        // ---------- gelombang (latar) ----------
+        AuthWaves(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(250.dp))
 
         // ---------- isi ----------
         Column(
@@ -168,6 +142,32 @@ fun LoginScreen(
                     }
                 }
             }
+        }
+
+        // ---------- kaki halaman (digambar paling atas supaya tautan Daftar/Masuk bisa diketuk) ----------
+        Column(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 32.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(
+                buildAnnotatedString {
+                    append(if (register) "Dengan mendaftar, kamu setuju dengan\n" else "Dengan masuk, kamu setuju dengan\n")
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("Kebijakan Privasi & Syarat Layanan") }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.9f),
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                buildAnnotatedString {
+                    append(if (register) "Sudah punya akun? " else "Belum punya akun? ")
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(if (register) "Masuk" else "Daftar") }
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = viewModel::toggleMode).padding(8.dp),
+            )
         }
     }
 }
