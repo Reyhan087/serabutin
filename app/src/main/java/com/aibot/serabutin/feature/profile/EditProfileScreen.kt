@@ -114,7 +114,7 @@ fun EditProfileScreen(onBack: () -> Unit, viewModel: EditProfileViewModel = view
             CircularProgressIndicator()
         } else {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Avatar(name = state.displayName, photoUrl = state.photoUrl, localPhoto = state.newPhoto, size = 96)
+                Avatar(name = state.displayName, photoUrl = state.photoUrl, localPhoto = state.newPhoto, size = 80)
                 OutlinedButton(
                     onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     enabled = !state.isSaving,
