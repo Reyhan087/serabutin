@@ -384,10 +384,14 @@ private fun HomeHeader(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                HeaderSquare { NotificationBell(onClick = onOpenNotifications, tint = primary) }
-                Spacer(Modifier.width(10.dp))
+                // Tanpa kotak latar: ikon putih langsung di atas biru.
+                NotificationBell(onClick = onOpenNotifications, tint = Color.White)
+                Spacer(Modifier.width(6.dp))
                 // Tombol Profil: foto/inisial pengguna
-                HeaderSquare(onClick = onOpenProfile, label = "Buka profil") { Avatar(name = name, photoUrl = photoUrl, size = 34) }
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onOpenProfile, onClickLabel = "Buka profil"),
+                    contentAlignment = Alignment.Center,
+                ) { Avatar(name = name, photoUrl = photoUrl, size = 36) }
             }
             Spacer(Modifier.height(16.dp))
             Row(
@@ -424,19 +428,6 @@ private fun HomeHeader(
                 .background(Background, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
         )
     }
-}
-
-/** Kotak putih membulat 44dp untuk tombol di header biru. */
-@Composable
-private fun HeaderSquare(onClick: (() -> Unit)? = null, label: String? = null, content: @Composable () -> Unit) {
-    Box(
-        Modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.White)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick, onClickLabel = label) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) { content() }
 }
 
 // ================================================================ kartu horizontal
