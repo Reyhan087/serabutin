@@ -25,7 +25,6 @@ val DEMO_ACCOUNTS = listOf(
  */
 class LoginViewModel : ViewModel() {
     private val auth = AppContainer.authRepository
-    private val users = AppContainer.userRepository
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
@@ -70,9 +69,9 @@ class LoginViewModel : ViewModel() {
             val result = if (register) auth.signUp(email, password) else auth.signIn(email, password)
             result
                 .onSuccess { uid ->
-                    // Akun baru, atau akun lama yang belum isi profil, diarahkan ke Lengkapi Profil.
-                    val profile = runCatching { users.getUser(uid) }.getOrNull()
-                    _uiState.update { it.copy(isLoading = false, needsProfile = profile == null) }
+                    // Admin ke konsol admin; akun yang belum isi profil ke Lengkapi Profil; sisanya Beranda.
+                    val dest = destinationFor(uid)
+                    _uiState.update { it.copy(isLoading = false, destination = dest) }
                 }
                 .onFailure { e -> _uiState.update { it.copy(isLoading = false, error = e.message) } }
         }

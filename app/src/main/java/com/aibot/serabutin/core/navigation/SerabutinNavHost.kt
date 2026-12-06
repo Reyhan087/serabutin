@@ -113,19 +113,12 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
     ) {
         composable(Routes.SPLASH) {
             SplashScreen(onDecided = { dest ->
-                val route = when (dest) {
-                    StartDestination.LOGIN -> Routes.LOGIN
-                    StartDestination.COMPLETE_PROFILE -> Routes.COMPLETE_PROFILE
-                    StartDestination.MAIN -> Routes.MAIN
-                }
-                nav.navigate(route) { popUpTo(Routes.SPLASH) { inclusive = true } }
+                nav.navigate(dest.route) { popUpTo(Routes.SPLASH) { inclusive = true } }
             })
         }
         composable(Routes.LOGIN) {
-            LoginScreen(onLoggedIn = { needsProfile ->
-                nav.navigate(if (needsProfile) Routes.COMPLETE_PROFILE else Routes.MAIN) {
-                    popUpTo(Routes.LOGIN) { inclusive = true }
-                }
+            LoginScreen(onLoggedIn = { dest ->
+                nav.navigate(dest.route) { popUpTo(Routes.LOGIN) { inclusive = true } }
             })
         }
         composable(Routes.COMPLETE_PROFILE) {
@@ -221,7 +214,6 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
                     nav.navigate(Routes.LOGIN) { popUpTo(Routes.MAIN) { inclusive = true } }
                 },
                 onOpenVerification = { nav.navigate(Routes.VERIFICATION) },
-                onOpenAdmin = { nav.navigate(Routes.ADMIN_HOME) },
                 onEditProfile = { nav.navigate(Routes.EDIT_PROFILE) },
             )
         }
@@ -294,7 +286,12 @@ fun SerabutinNavHost(modifier: Modifier = Modifier) {
             SubmitProofScreen(onBack = { nav.popBackStack() }, onDone = { nav.popBackStack() })
         }
         composable(Routes.VERIFICATION) { VerificationScreen(onBack = { nav.popBackStack() }) }
-        composable(Routes.ADMIN_HOME) { AdminScreen(onBack = { nav.popBackStack() }) }
+        // Konsol admin: layar tersendiri, admin tidak masuk ke app pengguna.
+        composable(Routes.ADMIN_HOME) {
+            AdminScreen(onSignedOut = {
+                nav.navigate(Routes.LOGIN) { popUpTo(Routes.ADMIN_HOME) { inclusive = true } }
+            })
+        }
         composable(Routes.EDIT_PROFILE) { EditProfileScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.NOTIFICATIONS) {
             NotificationsScreen(
@@ -315,6 +312,14 @@ private val TABS = listOf(
 )
 
 private const val KEY_OPEN_TAB = "openTab"
+
+private val StartDestination.route: String
+    get() = when (this) {
+        StartDestination.LOGIN -> Routes.LOGIN
+        StartDestination.COMPLETE_PROFILE -> Routes.COMPLETE_PROFILE
+        StartDestination.MAIN -> Routes.MAIN
+        StartDestination.ADMIN -> Routes.ADMIN_HOME
+    }
 
 /** Layar utama dengan bottom bar. Tombol tengah "Pasang" membuka layar Pasang Tugas. */
 @Composable

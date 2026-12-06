@@ -58,11 +58,11 @@ import com.aibot.serabutin.R
  */
 @Composable
 fun LoginScreen(
-    onLoggedIn: (needsProfile: Boolean) -> Unit,
+    onLoggedIn: (StartDestination) -> Unit,
     viewModel: LoginViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
-    LaunchedEffect(state.needsProfile) { state.needsProfile?.let(onLoggedIn) }
+    LaunchedEffect(state.destination) { state.destination?.let(onLoggedIn) }
     val register = state.isRegisterMode
 
     Box(Modifier.fillMaxSize().background(Color.White)) {

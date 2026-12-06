@@ -8,6 +8,6 @@ data class LoginUiState(
     val showPassword: Boolean = false,
     val info: String? = null,        // pesan sukses, mis. email atur ulang terkirim
     val error: String? = null,
-    /** Diisi setelah berhasil: true = perlu Lengkapi Profil, false = langsung ke Beranda. */
-    val needsProfile: Boolean? = null,
+    /** Diisi setelah berhasil: Lengkapi Profil, Beranda, atau konsol admin. */
+    val destination: StartDestination? = null,
 )

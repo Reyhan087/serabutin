@@ -80,3 +80,21 @@ class AdminViewModel : ViewModel() {
         }
     }
 }
+
+/** Akun di konsol admin: nama (kalau sudah isi profil), email, dan keluar. */
+class AdminAccountViewModel : ViewModel() {
+    val email: String = AppContainer.authRepository.currentEmail.orEmpty()
+    private val _name = MutableStateFlow<String?>(null)
+    val name: StateFlow<String?> = _name
+
+    init {
+        val uid = AppContainer.authRepository.currentUid
+        if (uid != null) {
+            viewModelScope.launch {
+                _name.value = runCatching { AppContainer.userRepository.getUser(uid) }.getOrNull()?.displayName
+            }
+        }
+    }
+
+    fun signOut() = AppContainer.authRepository.signOut()
+}

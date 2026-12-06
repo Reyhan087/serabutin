@@ -42,7 +42,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-enum class StartDestination { LOGIN, COMPLETE_PROFILE, MAIN }
+enum class StartDestination { LOGIN, COMPLETE_PROFILE, MAIN, ADMIN }
+
+/**
+ * Tujuan setelah ada sesi login. Akun admin selalu ke konsol admin (tidak memakai app pengguna),
+ * akun yang belum isi profil ke Lengkapi Profil, sisanya ke Beranda.
+ */
+suspend fun destinationFor(uid: String): StartDestination = when {
+    AppContainer.adminRepository.isAdmin(uid) -> StartDestination.ADMIN
+    runCatching { AppContainer.userRepository.getUser(uid) }.getOrNull() == null -> StartDestination.COMPLETE_PROFILE
+    else -> StartDestination.MAIN
+}
 
 /** S-01 Splash: cek sesi login, lalu arahkan ke layar yang sesuai. */
 class SplashViewModel : ViewModel() {
@@ -52,12 +62,7 @@ class SplashViewModel : ViewModel() {
     init {
         viewModelScope.launch {
             val uid = AppContainer.authRepository.currentUid
-            _destination.value = when {
-                uid == null -> StartDestination.LOGIN
-                runCatching { AppContainer.userRepository.getUser(uid) }.getOrNull() == null ->
-                    StartDestination.COMPLETE_PROFILE
-                else -> StartDestination.MAIN
-            }
+            _destination.value = if (uid == null) StartDestination.LOGIN else destinationFor(uid)
         }
     }
 }

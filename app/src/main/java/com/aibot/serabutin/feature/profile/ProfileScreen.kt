@@ -23,7 +23,6 @@ import com.aibot.serabutin.core.designsystem.PageHeader
 import com.aibot.serabutin.core.designsystem.ScreenPadding
 import com.aibot.serabutin.core.designsystem.SectionHeader
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Handyman
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Storefront
@@ -68,8 +67,6 @@ import kotlinx.coroutines.launch
 class ProfileViewModel : ViewModel() {
     private val _user = MutableStateFlow<User?>(null)
     val user: StateFlow<User?> = _user
-    private val _isAdmin = MutableStateFlow(false)
-    val isAdmin: StateFlow<Boolean> = _isAdmin
     val email: String = AppContainer.authRepository.currentEmail.orEmpty()
 
     init {
@@ -77,7 +74,6 @@ class ProfileViewModel : ViewModel() {
             viewModelScope.launch {
                 AppContainer.userRepository.observeUser(uid).collect { _user.value = it }
             }
-            viewModelScope.launch { _isAdmin.value = AppContainer.adminRepository.isAdmin(uid) }
         }
     }
 
@@ -89,13 +85,11 @@ fun ProfileScreen(
     onBack: () -> Unit,
     onLoggedOut: () -> Unit,
     onOpenVerification: () -> Unit,
-    onOpenAdmin: () -> Unit,
     onEditProfile: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel(),
 ) {
     val user by viewModel.user.collectAsState()
-    val isAdmin by viewModel.isAdmin.collectAsState()
     UseBackdrop(BackdropStyle.Subtle)
     val side = Modifier.padding(horizontal = ScreenPadding)
     val divider = @Composable { Hairline(Modifier.padding(end = ScreenPadding), inset = ScreenPadding + 50.dp) }
@@ -156,10 +150,6 @@ fun ProfileScreen(
                 onClick = onOpenVerification,
                 subtitle = if (u.level >= 2) null else "Naik ke Level 2 untuk tugas tatap muka",
             )
-            if (isAdmin) {
-                divider()
-                ListRow(Icons.Outlined.AdminPanelSettings, "Panel Admin", onClick = onOpenAdmin)
-            }
         }
         Hairline(Modifier.padding(horizontal = ScreenPadding).padding(top = 8.dp))
         ListRow(
