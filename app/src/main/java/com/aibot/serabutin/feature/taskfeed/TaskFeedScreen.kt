@@ -451,7 +451,7 @@ private fun ArrowHeader(title: String, modifier: Modifier = Modifier, onClick: (
     }
 }
 
-private val HOME_CARD_WIDTH = 250.dp
+private val HOME_CARD_WIDTH = 224.dp
 
 /** Kartu tugas di "Peluang buat kamu": pita atas berwarna (kategori + Terbuka), lalu judul dan info. */
 @Composable
@@ -474,13 +474,12 @@ private fun HomeTaskCard(task: Task, onClick: () -> Unit) {
             SmallPill(categoryShortName(task.category), style.tint, filled = true)
             SmallPill("Terbuka", MaterialTheme.colorScheme.primary, filled = false)
         }
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 task.title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
-                minLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(formatRupiahShort(task.pay), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
@@ -512,7 +511,7 @@ private fun HomeServiceCard(service: Service, onClick: () -> Unit) {
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .clickable(onClick = onClick),
     ) {
-        Box(Modifier.fillMaxWidth().height(130.dp).background(style.tint.copy(alpha = 0.10f))) {
+        Box(Modifier.fillMaxWidth().height(160.dp).background(style.tint.copy(alpha = 0.10f))) {
             val cover = service.photoUrls.firstOrNull()
             if (cover != null) {
                 RemoteImage(cover, Modifier.fillMaxSize())
@@ -529,13 +528,12 @@ private fun HomeServiceCard(service: Service, onClick: () -> Unit) {
                 solid = true,
             )
         }
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 service.title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
-                minLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Row(verticalAlignment = Alignment.Bottom) {
