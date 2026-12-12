@@ -12,15 +12,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aibot.serabutin.core.designsystem.RemoteImage
 import com.aibot.serabutin.core.designsystem.UriImage
 
-/** Foto profil bulat; kalau belum ada foto, tampil inisial nama. */
+/**
+ * Foto profil bulat; kalau belum ada foto, tampil inisial nama.
+ * [containerColor]/[contentColor] bisa diganti agar inisial tetap terlihat di atas latar biru.
+ */
 @Composable
-fun Avatar(name: String, photoUrl: String?, modifier: Modifier = Modifier, localPhoto: Uri? = null, size: Int = 64) {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), modifier = modifier.size(size.dp)) {
+fun Avatar(
+    name: String,
+    photoUrl: String?,
+    modifier: Modifier = Modifier,
+    localPhoto: Uri? = null,
+    size: Int = 64,
+    containerColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+    contentColor: Color = MaterialTheme.colorScheme.primary,
+) {
+    Surface(shape = CircleShape, color = containerColor, modifier = modifier.size(size.dp)) {
         Box(Modifier.fillMaxSize().clip(CircleShape), contentAlignment = Alignment.Center) {
             when {
                 localPhoto != null -> UriImage(localPhoto, Modifier.fillMaxSize())
@@ -33,7 +45,7 @@ fun Avatar(name: String, photoUrl: String?, modifier: Modifier = Modifier, local
                         else -> MaterialTheme.typography.titleSmall
                     },
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = contentColor,
                 )
             }
         }

@@ -392,7 +392,16 @@ private fun HomeHeader(
                 Box(
                     Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onOpenProfile, onClickLabel = "Buka profil"),
                     contentAlignment = Alignment.Center,
-                ) { Avatar(name = name, photoUrl = photoUrl, size = 32) }
+                ) {
+                    // Latar putih supaya inisial tetap terlihat di header biru (pengguna baru tanpa foto).
+                    Avatar(
+                        name = name,
+                        photoUrl = photoUrl,
+                        size = 32,
+                        containerColor = Color.White,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
             Spacer(Modifier.height(16.dp))
             Row(
