@@ -132,16 +132,6 @@ fun LoginScreen(
                 if (state.isLoading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
                 else Text(if (register) "DAFTAR" else "MASUK", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
             }
-
-            if (viewModel.showDemoButtons) {
-                Spacer(Modifier.height(16.dp))
-                Text("Demo (khusus debug)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    DEMO_ACCOUNTS.forEach { acc ->
-                        TextButton(onClick = { viewModel.loginDemo(acc) }, enabled = !state.isLoading) { Text(acc.label) }
-                    }
-                }
-            }
         }
 
         // ---------- kaki halaman (digambar paling atas supaya tautan Daftar/Masuk bisa diketuk) ----------
